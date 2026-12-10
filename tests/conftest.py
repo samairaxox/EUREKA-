@@ -25,6 +25,7 @@ os.environ["GOOGLE_CLIENT_ID"] = ""
 agents_stub = types.ModuleType("agents")
 agents_stub.summarizer_agent = lambda text: {"summary": f"stub summary of {len(text)} chars", "key_points": ["a", "b", "c", "d", "e"]}
 agents_stub.planner_agent = lambda topic, exam_date, start_date="", request_id=None: [{"day": "Day 1", "date": exam_date, "task": topic, "duration": "1 hour"}]
+agents_stub.podcast_agent = lambda text, **options: {"title": "stub podcast", "description": "", "estimated_duration_minutes": 1, "chapters": [], "dialogue": [], "takeaways": []}
 sys.modules["agents"] = agents_stub
 
 graph_stub = types.ModuleType("eureka_graph")

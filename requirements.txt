@@ -27,3 +27,9 @@ langchain-text-splitters>=0.2
 langchain-huggingface>=0.0.3
 faiss-cpu>=1.8
 sentence-transformers>=2.7
+# Neural speech synthesis used for generated two-host podcast audio. Edge TTS is
+# a no-key service adapter; see the podcast configuration notes in .env.example.
+edge-tts>=7.2
+mutagen>=1.47
+python-docx>=1.1
+python-pptx>=1.0

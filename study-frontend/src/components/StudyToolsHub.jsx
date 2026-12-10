@@ -16,6 +16,15 @@ export default function StudyToolsHub({ onOpenGame }) {
             <button type="button" className="submit-btn" onClick={() => onOpenGame?.(agent.id)}>Open {agent.name}</button>
           </article>
         ))}
+        <article className="tools-hub-card podcast-tool-card">
+          <div className="podcast-tool-preview" aria-hidden="true">
+            <span className="podcast-tool-avatar">A</span><span className="podcast-tool-wave">〰 〰 〰</span><span className="podcast-tool-avatar podcast-tool-avatar--second">J</span>
+            <div className="podcast-tool-caption">TWO HOSTS · YOUR NOTES</div>
+          </div>
+          <h3>Podcast Mode</h3>
+          <p>Listen to your study material as a natural two-host conversation.</p>
+          <button type="button" className="submit-btn" onClick={() => onOpenGame?.('podcast')}>Open Podcast Mode</button>
+        </article>
       </div>
     </section>
   );
