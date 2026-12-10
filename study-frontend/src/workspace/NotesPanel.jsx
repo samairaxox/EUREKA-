@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import SwipeRow from '../reactbits/SwipeRow/SwipeRow';
 import { errorMessage } from '../api/client';
 import { notesApi } from '../api/workspace';
 import NoteEditor, { COLORS } from './NoteEditor';
-
-const ROW_ACTIONS = [
-  { id: 'archive', label: 'Archive' },
-  { id: 'delete', label: 'Delete' },
-];
 
 export default function NotesPanel() {
   const [notes, setNotes] = useState(null);
@@ -51,11 +45,6 @@ export default function NotesPanel() {
     }
   };
 
-  const onRowAction = (note, action) => {
-    if (action.id === 'archive') archiveNote(note);
-    if (action.id === 'delete') deleteNote(note);
-  };
-
   if (editing) {
     return (
       <NoteEditor
@@ -89,32 +78,22 @@ export default function NotesPanel() {
         <ul className="note-list">
           {notes.map(note => (
             <li key={note.id} className="note-list-item">
-              <SwipeRow
-                label={`Note: ${note.title}`}
-                actions={ROW_ACTIONS.map(action => action.id === 'archive'
-                  ? { ...action, label: note.archived ? 'Restore' : 'Archive' }
-                  : action)}
-                actionColor="#5B4FCF"
-                drawerColor="#2B2640"
-                rowColor={colorOf(note.color)}
-                textColor="#2B2640"
-                height={84}
-                radius={14}
-                onAction={action => onRowAction(note, action)}
-                onCommit={action => onRowAction(note, action)}
-              >
-                <div className="note-row">
-                  <button type="button" className="note-row-open" onClick={() => setEditing(note)}>
-                    <span className="note-row-title">{note.title}</span>
-                    <span className="note-row-preview">{note.body ? note.body.slice(0, 120) : 'No text yet'}</span>
-                  </button>
+              <div className="note-row" style={{ '--note-color': colorOf(note.color) }}>
+                <button type="button" className="note-row-open" onClick={() => setEditing(note)}>
+                  <span className="note-row-title">{note.title}</span>
+                  <span className="note-row-preview">{note.body ? note.body.slice(0, 120) : 'No text yet'}</span>
+                  <span className="note-row-open-hint">Open note <span aria-hidden="true">↗</span></span>
+                </button>
+                <div className="note-row-buttons">
+                  <button type="button" className="ghost-btn small" onClick={() => archiveNote(note)}>{note.archived ? 'Restore' : 'Archive'}</button>
+                  <button type="button" className="ghost-btn small danger" onClick={() => deleteNote(note)}>Delete</button>
                 </div>
-              </SwipeRow>
+              </div>
             </li>
           ))}
         </ul>
       )}
-      <p className="workspace-hint">Swipe a note left to reveal actions. Keyboard: Tab to a note’s “2 actions” control and press Enter or Space, then choose Archive or Delete.</p>
+      <p className="workspace-hint">Open a note to edit it, or use Archive and Delete to manage it.</p>
     </section>
   );
 }

@@ -1,14 +1,11 @@
 /*FocusPage.jsx*/
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Counter from '../reactbits/Counter/Counter';
-import GlitchText from '../reactbits/GlitchText/GlitchText';
 import FocusBackdrop from '../components/FocusBackdrop';
 import ProgressTransition from '../components/ProgressTransition';
 import { profileApi } from '../api/auth';
 import { errorMessage } from '../api/client';
 import { useProgress } from '../progress/ProgressContext';
-import { usePrefersReducedMotion } from '../lib/motion';
 import { toLocalDateString } from '../streak';
 
 const DURATIONS = [25, 45, 60];
@@ -49,7 +46,6 @@ function playChime(audioContext) {
 
 export default function FocusPage() {
   const { progress, refresh } = useProgress();
-  const reduced = usePrefersReducedMotion();
   // choose | entering | running | paused | complete | exited
   const [phase, setPhase] = useState('choose');
   const [minutes, setMinutes] = useState(25);
@@ -256,11 +252,7 @@ export default function FocusPage() {
           <Link to="/app" className="focus-back">← Back to your study space</Link>
           <p className="eyebrow focus-mode-label">Focus Mode</p>
         </header>
-        <h1 className="focus-title">
-          {reduced ? 'Ready to lock in?' : (
-            <GlitchText speed={0.6} mode="slices" intensity={0.3} trigger="hover" enableOnHover>Ready to lock in?</GlitchText>
-          )}
-        </h1>
+        <h1 className="focus-title">Ready to lock in?</h1>
         <p className="focus-lede">Pick a length, then start when you are ready to give it your full attention.</p>
         <div className="focus-duration-group" role="radiogroup" aria-label="Session length">
           {DURATIONS.map(option => (
@@ -273,7 +265,7 @@ export default function FocusPage() {
           ))}
         </div>
         <p className="focus-chosen" aria-live="polite">
-          <span className="focus-chosen-number"><Counter value={minutes} fontSize={30} fontWeight={800} textColor="#2B2640" /></span> minutes
+          <span className="focus-chosen-number">{minutes}</span> minutes
         </p>
         <button type="button" className="focus-start" onClick={start}>Start session</button>
         <p className="focus-footnote">
@@ -362,9 +354,9 @@ export default function FocusPage() {
             transform="rotate(-90 170 170)" />
         </svg>
         <div className="focus-time" role="timer" aria-label={`${remMin} minutes ${remSec} seconds remaining`}>
-          <Counter value={remMin} minDigits={2} fontSize={96} fontWeight={700} textColor="#2B2640" />
+          <span>{String(remMin).padStart(2, '0')}</span>
           <span className="focus-time-colon" aria-hidden="true">:</span>
-          <Counter value={remSec} minDigits={2} fontSize={96} fontWeight={700} textColor="#2B2640" />
+          <span>{String(remSec).padStart(2, '0')}</span>
         </div>
       </div>
       {notice && <p className="focus-notice" role="status">{notice}

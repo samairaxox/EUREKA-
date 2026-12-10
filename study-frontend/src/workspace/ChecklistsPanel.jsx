@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import SpringCheck from '../reactbits/SpringCheck/SpringCheck';
 import { errorMessage } from '../api/client';
 import { checklistsApi } from '../api/workspace';
 import { COLORS } from './NoteEditor';
@@ -63,15 +62,11 @@ function ChecklistCard({ checklist, onChanged, onError }) {
               </form>
             ) : (
               <>
-                <SpringCheck
-                  label={item.text}
-                  checked={item.done}
-                  onChange={done => toggle(item, done)}
-                  disabled={busy}
-                  color="#2B2640"
-                  fillColor="#5B4FCF"
-                  checkColor="#FBF8F2"
-                />
+                <label className={`checklist-check${item.done ? ' is-checked' : ''}`}>
+                  <input type="checkbox" checked={item.done} onChange={event => toggle(item, event.target.checked)} disabled={busy} />
+                  <span className="checklist-check-mark" aria-hidden="true">{item.done ? '✓' : ''}</span>
+                  <span className="checklist-check-label">{item.text}</span>
+                </label>
                 <span className="checklist-item-buttons">
                   <button type="button" className="ghost-btn small" onClick={() => { setEditingId(item.id); setEditText(item.text); }}>Edit</button>
                   <button type="button" className="ghost-btn small danger" onClick={() => removeItem(item)}>Remove</button>

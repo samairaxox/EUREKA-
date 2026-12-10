@@ -1,103 +1,50 @@
 
-import MagicBento from '../reactbits/MagicBento/MagicBento';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import CircularProgress from './CircularProgress';
 import StudyDaysChart from './StudyDaysChart';
 import { useProgress } from '../progress/ProgressContext';
 import { useAuth } from '../auth/AuthContext';
-import { usePrefersReducedMotion } from '../lib/motion';
 import { NotesCard, ChecklistsCard, DailyThought } from './WorkspaceCards';
 import { DAILY_TRIVIA_EVENT, getDailyTriviaStatus } from '../TriviaBlast';
-
-import summarizerImg from '../assets/summarizer.jpg';
-import flashcardsImg from '../assets/flashcards.jpg';
-import plannerImg from '../assets/planner.png';
-import quizzesImg from '../assets/quiz.jpg';
-import practiceTestImg from '../assets/practice-test.jpg';
-import pdfStudyImg from '../assets/pdf-study.jpg';
-
-import focusImg from '../assets/focus.png';
-import notesImg from '../assets/notes.png';
-import answerRushImg from '../assets/answer-rush.png';
-import triviaImg from '../assets/trivia.png';
+import ToolPreview from './ToolPreview';
 
 const TOOL_CARDS = [
   {
     title: 'Summarizer',
     description: 'Turn notes or a PDF into a summary and key points',
     href: '/app?tool=summarizer',
-    visual: (
-      <img
-        className="study-tool-card-image"
-        src={summarizerImg}
-        alt=""
-        loading="lazy"
-      />
-    ),
+    visual: 'summarizer',
   },
   {
     title: 'Quiz',
     description: 'Multiple-choice questions on any topic',
     href: '/app?tool=quiz',
-    visual: (
-      <img
-        className="study-tool-card-image"
-        src={quizzesImg}
-        alt=""
-        loading="lazy"
-      />
-    ),
+    visual: 'quiz',
   },
   {
     title: 'Flashcards',
     description: 'Term and definition cards to review',
     href: '/app?tool=flashcards',
-    visual: (
-      <img
-        className="study-tool-card-image"
-        src={flashcardsImg}
-        alt=""
-        loading="lazy"
-      />
-    ),
+    visual: 'flashcards',
   },
   {
     title: 'Practice Test',
     description: 'A timed set of questions with a score',
     href: '/app?tool=practice-test',
-    visual: (
-      <img
-        className="study-tool-card-image"
-        src={practiceTestImg}
-        alt=""
-        loading="lazy"
-      />
-    ),
+    visual: 'practice-test',
   },
   {
     title: 'Study Planner',
     description: 'A dated schedule up to your exam',
     href: '/app?tool=planner',
-    visual: (
-      <img
-        className="study-tool-card-image"
-        src={plannerImg}
-        alt=""
-        loading="lazy"
-      />
-    ),
+    visual: 'planner',
   },
   {
     title: 'PDF Study',
     description: 'Quiz, summary, cards, or plan from your PDF',
     href: '/app?tool=rag',
-    visual: (
-      <img
-        className="study-tool-card-image"
-        src={pdfStudyImg}
-        alt=""
-        loading="lazy"
-      />
-    ),
+    visual: 'rag',
   },
 ];
 
@@ -106,53 +53,25 @@ const ACTIVITY_CARDS = [
     title: 'Focus Mode',
     description: 'Timed sessions of 25, 45 or 60 minutes',
     href: '/focus',
-    visual: (
-      <img
-        className="activity-card-image"
-        src={focusImg}
-        alt=""
-        loading="lazy"
-      />
-    ),
+    visual: 'focus',
   },
   {
     title: 'Notes & checklists',
     description: 'Saved to your account on any device',
     href: '/app?tool=workspace',
-    visual: (
-      <img
-        className="activity-card-image"
-        src={notesImg}
-        alt=""
-        loading="lazy"
-      />
-    ),
+    visual: 'notes',
   },
   {
     title: 'Answer Rush',
     description: 'Quick questions with a points score',
     href: '/app?tool=answer-rush',
-    visual: (
-      <img
-        className="activity-card-image"
-        src={answerRushImg}
-        alt=""
-        loading="lazy"
-      />
-    ),
+    visual: 'answer-rush',
   },
   {
     title: 'Trivia Blast',
     description: 'Five questions a day',
     href: '/app?tool=trivia-blast',
-    visual: (
-      <img
-        className="activity-card-image"
-        src={triviaImg}
-        alt=""
-        loading="lazy"
-      />
-    ),
+    visual: 'trivia-blast',
   },
 ];
 
@@ -168,10 +87,22 @@ function hoursAndMinutes(total) {
     : `${minutes} min`;
 }
 
+function ToolGrid({ items, className = '' }) {
+  return (
+    <div className={`dashboard-tool-grid ${className}`}>
+      {items.map(item => (
+        <Link to={item.href} className="dashboard-tool-card" key={item.title}>
+          <ToolPreview kind={item.visual} className="dashboard-tool-preview" />
+          <div className="dashboard-tool-copy"><div><h4>{item.title}</h4><p>{item.description}</p></div><span aria-hidden="true">↗</span></div>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 export default function DashboardHome({ onOpenGame }) {
   const { user } = useAuth();
   const { progress, error } = useProgress();
-  const reduced = usePrefersReducedMotion();
   const [dailyTrivia, setDailyTrivia] = useState(() => getDailyTriviaStatus());
 
   useEffect(() => {
@@ -294,21 +225,7 @@ export default function DashboardHome({ onOpenGame }) {
           Study tools
         </h3>
 
-        <MagicBento
-          className="study-tools-bento"
-          items={TOOL_CARDS}
-          columns={3}
-          rowHeight={300}
-          gap={14}
-          radius={20}
-          theme="light"
-          glowColor="91, 79, 207"
-          enableSpotlight
-          enableStars={false}
-          enableTilt={false}
-          enableMagnetism={false}
-          disableAnimations={reduced}
-        />
+        <ToolGrid items={TOOL_CARDS} className="dashboard-study-tools" />
       </section>
 
       <section
@@ -319,21 +236,7 @@ export default function DashboardHome({ onOpenGame }) {
           Focus, notes and games
         </h3>
 
-        <MagicBento
-          className="activity-tools-bento"
-          items={ACTIVITY_CARDS}
-          columns={4}
-          rowHeight={300}
-          gap={14}
-          radius={20}
-          theme="light"
-          glowColor="91, 79, 207"
-          enableSpotlight
-          enableStars={false}
-          enableTilt={false}
-          enableMagnetism={false}
-          disableAnimations={reduced}
-        />
+        <ToolGrid items={ACTIVITY_CARDS} className="dashboard-activity-tools" />
       </section>
 
       <section
@@ -358,21 +261,14 @@ export default function DashboardHome({ onOpenGame }) {
 
         {progress && (
           <>
-            <MagicBento
-              className="progress-bento"
-              items={statCards}
-              columns={5}
-            rowHeight={154}
-              gap={14}
-              radius={20}
-              theme="light"
-              glowColor="91, 79, 207"
-              enableSpotlight
-              enableStars={false}
-              enableTilt={false}
-              enableMagnetism={false}
-              disableAnimations={reduced}
-            />
+            <div className="dashboard-stats-grid">
+              {statCards.map(card => {
+                const content = <><span className="dashboard-stat-icon" aria-hidden="true">{card.icon}</span><span className="dashboard-stat-copy"><span>{card.title}</span><strong>{card.label}</strong><small>{card.description}</small></span>{card.href && <span className="dashboard-stat-arrow" aria-hidden="true">↗</span>}</>;
+                return card.href
+                  ? <Link className="dashboard-stat-card" to={card.href} key={card.title}>{content}</Link>
+                  : <div className="dashboard-stat-card" key={card.title}>{content}</div>;
+              })}
+            </div>
 
             <div className="home-progress-row">
               <div className="home-card">

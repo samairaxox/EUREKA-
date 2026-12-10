@@ -1,29 +1,7 @@
 import { useState } from "react";
 import { api, errorMessage, LONG_AI_TIMEOUT_MS } from './api/client';
 import PdfUpload from './PdfUpload';
-import BranchedMenu from './reactbits/BranchedMenu/BranchedMenu';
-import { CursorPointer01Icon, Download04Icon, Layers01Icon, TextFontIcon } from '@hugeicons/core-free-icons';
 import AiThinking from './components/AiThinking';
-
-// Every option here is a real action in this tool. Detail level and format are not offered because
-// the summarization endpoint does not accept them.
-// Result actions appear only once a summary exists; before that they are not offered at all.
-const buildMenu = hasResult => [
-  {
-    label: "Source",
-    children: [
-      { value: "paste", label: "Paste notes", icon: TextFontIcon },
-      { value: "pdf", label: "Upload a PDF", icon: Download04Icon },
-    ],
-  },
-  ...(hasResult ? [{
-    label: "Result",
-    children: [
-      { value: "copy", label: "Copy summary", icon: CursorPointer01Icon },
-      { value: "clear", label: "Start over", icon: Layers01Icon },
-    ],
-  }] : []),
-];
 
 export default function Summarizer() {
   const [text, setText] = useState("");
@@ -86,8 +64,12 @@ export default function Summarizer() {
         concise summary and extracts 5 key points.
       </div>
 
-      <div className="summarizer-menu">
-        <BranchedMenu key={result ? "result" : "source"} items={buildMenu(Boolean(result))} defaultOpen={[0, 1]} defaultActive={source === "pdf" ? "pdf" : "paste"} onSelect={onMenuSelect} color="#2B2640" accentColor="#5B4FCF" lineColor="rgba(43,38,64,0.28)" />
+      <div className="summarizer-menu" aria-label="Choose a notes source">
+        <span className="field-label">SOURCE</span>
+        <div className="summarizer-source-tabs" role="group" aria-label="Notes source">
+          <button type="button" className={source === 'paste' ? 'is-active' : ''} aria-pressed={source === 'paste'} onClick={() => onMenuSelect('paste')}>Paste notes</button>
+          <button type="button" className={source === 'pdf' ? 'is-active' : ''} aria-pressed={source === 'pdf'} onClick={() => onMenuSelect('pdf')}>Upload a PDF</button>
+        </div>
       </div>
       {notice && <p className="form-status" role="status">{notice}</p>}
 
@@ -115,6 +97,10 @@ export default function Summarizer() {
 
       {result && (
         <div className="result-box">
+          <div className="summarizer-result-actions">
+            <span className="field-label">YOUR SUMMARY</span>
+            <div><button type="button" className="ghost-btn small" onClick={() => onMenuSelect('copy')}>Copy summary</button><button type="button" className="ghost-btn small" onClick={() => onMenuSelect('clear')}>Start over</button></div>
+          </div>
           <div className="result-divider">
             <div className="result-divider-line" />
             <span className="result-divider-label">Results</span>

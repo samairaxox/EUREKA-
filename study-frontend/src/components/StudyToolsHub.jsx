@@ -1,4 +1,5 @@
 import { AGENTS } from '../landing/agentData';
+import ToolPreview from './ToolPreview';
 
 /** Study Tools overview. Each card opens the real tool; no tool is duplicated or renamed. */
 export default function StudyToolsHub({ onOpenGame }) {
@@ -9,7 +10,7 @@ export default function StudyToolsHub({ onOpenGame }) {
       <div className="tools-hub-grid">
         {AGENTS.map(agent => (
           <article key={agent.id} className="tools-hub-card">
-            <div className="tools-hub-art"><img src={agent.image} alt={agent.alt} loading="lazy" /></div>
+            <ToolPreview kind={agent.id} className="tools-hub-preview" />
             <h3>{agent.name}</h3>
             <p>{agent.description}</p>
             <button type="button" className="submit-btn" onClick={() => onOpenGame?.(agent.id)}>Open {agent.name}</button>

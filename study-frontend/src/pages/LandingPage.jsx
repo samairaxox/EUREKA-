@@ -1,199 +1,122 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import AgentCarousel, { AGENTS } from '../components/AgentCarousel';
-import RotatingWord from '../components/RotatingWord';
-import SafeEffect from '../components/SafeEffect';
-import { usePrefersReducedMotion, useCoarsePointer } from '../lib/motion';
-import { FEATURE_TILES, AGENT_CHROMA_ITEMS } from '../landing/featureArtwork';
-import Iridescence from '../reactbits/Iridescence/Iridescence';
-import FoldText from '../reactbits/FoldText/FoldText';
-import AnimatedContent from '../reactbits/AnimatedContent/AnimatedContent';
-import Crosshair from '../reactbits/Crosshair/Crosshair';
-import DriftWall from '../reactbits/DriftWall/DriftWall';
-import ChromaGrid from '../reactbits/ChromaGrid/ChromaGrid';
-import LightTunnel from '../reactbits/LightTunnel/LightTunnel';
-import CometDial from '../reactbits/CometDial/CometDial';
-import Counter from '../reactbits/Counter/Counter';
+import { AGENTS } from '../landing/agentData';
+import ToolArtwork from '../components/ToolArtwork';
 
-// Focus Mode runs for exactly these durations; the dial must never start an unsupported one.
 const FOCUS_DURATIONS = [25, 45, 60];
-const nearestDuration = value => FOCUS_DURATIONS.reduce((best, d) => (Math.abs(d - value) < Math.abs(best - value) ? d : best), FOCUS_DURATIONS[0]);
-
-const IRIDESCENCE_COLOR = [0.86, 0.82, 0.96];
-
-/** Scroll reveal that degrades to visible content when motion is reduced or animation fails. */
-function Reveal({ children, delay = 0, distance = 100, stagger = 0.08, className = 'landing-reveal', reduced }) {
-  if (reduced) return <div className={className}>{children}</div>;
-  return (
-    <AnimatedContent className={className} distance={distance} direction="vertical" duration={0.8}
-      ease="power3.out" blur={0} stagger={stagger} threshold={0.1} delay={delay} once>
-      {children}
-    </AnimatedContent>
-  );
-}
 
 export default function LandingPage() {
   const { status } = useAuth();
-  const reduced = usePrefersReducedMotion();
-  const coarse = useCoarsePointer();
   const signedIn = status === 'authenticated';
   const primaryTo = signedIn ? '/welcome' : '/signin?mode=register';
   const workspaceState = { from: '/app' };
-  const ctaRef = useRef(null);
-  const [forceVisible, setForceVisible] = useState(false);
   const [duration, setDuration] = useState(25);
 
-  // Safety net: if scroll animation never starts, show all content.
-  useEffect(() => {
-    const timer = window.setTimeout(() => setForceVisible(true), 4000);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  const wallItems = useMemo(() => FEATURE_TILES, []);
-  const chromaItems = useMemo(() => AGENT_CHROMA_ITEMS, []);
-  const crosshairEnabled = !reduced && !coarse;
-
   return (
-    <div className={`landing${forceVisible ? ' force-visible' : ''}`}>
-      <header className="landing-nav landing-nav--transparent">
-        <Link to="/" className="landing-wordmark">EUREKA</Link>
+    <div className="landing">
+      <header className="landing-nav">
+        <Link to="/" className="landing-wordmark" aria-label="EUREKA home">EUREKA<span className="brand-period">.</span></Link>
         <nav className="landing-nav-links" aria-label="Primary">
-          <a href="#agents">Study tools</a>
-          <a href="#focus">Focus</a>
+          <a href="#study-tools">Study tools</a>
+          <a href="#focus">Focus mode</a>
         </nav>
-        <Link
-          to={signedIn ? '/welcome' : '/signin'}
-          state={signedIn ? workspaceState : undefined}
-          className="landing-nav-cta"
-        >
-          {signedIn ? 'Open app' : 'Sign in'}
+        <Link to={signedIn ? '/app' : '/signin'} state={signedIn ? workspaceState : undefined} className="landing-nav-cta">
+          {signedIn ? 'Open workspace' : 'Sign in'} <span aria-hidden="true">↗</span>
         </Link>
       </header>
 
-      <section className="landing-hero" aria-labelledby="hero-title">
-        <div className="hero-panel">
-          <div className="hero-panel-iridescence" aria-hidden="true">
-            <SafeEffect fallback={null}>
-              <Iridescence color={IRIDESCENCE_COLOR} speed={reduced ? 0 : 0.4} amplitude={0.18}
-                mouseReact={!reduced && !coarse} paused={reduced} fade={0}
-                saturation={0.2} hueShift={0.62} brightness={1.08} contrast={0.9} />
-            </SafeEffect>
-          </div>
-          <div className="hero-copy">
-            <Reveal reduced={reduced} distance={20}>
-              <p className="eyebrow">An AI study companion</p>
-            </Reveal>
-            <Reveal reduced={reduced} distance={100} delay={0.1}>
-              <h1 id="hero-title" className="hero-wordmark">Eureka</h1>
-            </Reveal>
-            <Reveal reduced={reduced} distance={30} delay={0.25}>
-              <p className="hero-tagline">
-                <span className="visually-hidden">Every question opens a new line of thought.</span>
-                <span aria-hidden="true">Every question opens a new line of <RotatingWord /></span>
-              </p>
-            </Reveal>
-            <Reveal reduced={reduced} distance={20} delay={0.35}>
+      <main>
+        <section className="landing-hero" aria-labelledby="hero-title">
+          <div className="hero-ambient hero-ambient-one" aria-hidden="true" />
+          <div className="hero-ambient hero-ambient-two" aria-hidden="true" />
+          <div className="hero-layout">
+            <div className="hero-copy">
+              <p className="eyebrow"><span className="eyebrow-mark" /> YOUR AI STUDY COMPANION</p>
+              <h1 id="hero-title" className="hero-wordmark">Make learning<br /><em>make sense.</em></h1>
+              <p className="hero-tagline">A calmer, clearer place to understand your notes, practise what you know, and keep your study rhythm.</p>
               <div className="hero-actions">
-              <Link
-                to={primaryTo}
-                state={signedIn ? workspaceState : undefined}
-                className="hero-primary"
-              >
-                {signedIn ? 'Go to your study space' : 'Get started'}
-              </Link>
-                <a href="#agents" className="hero-secondary">Explore the study tools</a>
+                <Link to={primaryTo} state={signedIn ? workspaceState : undefined} className="hero-primary">
+                  {signedIn ? 'Go to your study space' : 'Build your study space'} <span aria-hidden="true">↗</span>
+                </Link>
+                <a href="#study-tools" className="hero-secondary">Explore the tools <span aria-hidden="true">↓</span></a>
               </div>
-            </Reveal>
+              <div className="hero-proof" aria-label="Six focused tools for your study routine">
+                <div className="hero-proof-avatars" aria-hidden="true"><span>✦</span><span>⌁</span><span>↗</span></div>
+                <p><strong>One study space.</strong><br />Six focused tools, built around how you learn.</p>
+              </div>
+            </div>
+
+            <div className="hero-still-life" aria-label="A preview of a EUREKA study session">
+              <div className="hero-rhythm-orbit" aria-hidden="true" />
+              <div className="hero-rhythm-card">
+                <div className="hero-rhythm-top"><span>YOUR STUDY RHYTHM</span><span><i /> READY WHEN YOU ARE</span></div>
+                <h2>One step at a time.</h2>
+                <p className="hero-rhythm-subtitle">A little structure for whatever you’re learning.</p>
+                <div className="hero-rhythm-steps">
+                  <div><span>01</span><strong>Get the key ideas</strong><small>SUMMARIZE</small></div>
+                  <div><span>02</span><strong>See what you know</strong><small>PRACTISE</small></div>
+                  <div><span>03</span><strong>Make it stick</strong><small>REVIEW</small></div>
+                </div>
+                <div className="hero-rhythm-bottom"><span><i /> YOUR PACE, YOUR PROGRESS</span><b>01 — 03</b></div>
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="hero-wall" aria-label="EUREKA features">
-          <SafeEffect fallback={<div className="hero-wall-fallback" aria-hidden="true" />}>
-            <DriftWall items={wallItems} speed={reduced ? 0 : 24} overlayColor="#1b1530" perspective={1100} />
-          </SafeEffect>
-        </div>
-      </section>
+          <a className="hero-scroll-cue" href="#study-tools" aria-label="Scroll to study tools"><span /> SCROLL TO EXPLORE</a>
+        </section>
 
-      <section id="agents" className="landing-section" aria-labelledby="agents-title">
-        <p className="eyebrow">Six study tools</p>
-        <FoldText text="Meet your thinking partners" trigger="scroll" className="section-title fold-heading"
-          fontSize="clamp(40px, 6vw, 84px)" fontWeight={500} color="var(--ink)" />
-        <h2 id="agents-title" className="visually-hidden">Meet your thinking partners</h2>
-        <Reveal reduced={reduced} distance={60}>
-          <div className="chroma-wrap">
-            <SafeEffect fallback={null}>
-              <ChromaGrid items={chromaItems} radius={260} damping={0.45} fadeOut={0.6} theme="light" />
-            </SafeEffect>
+        <section id="study-tools" className="landing-section landing-tools" aria-labelledby="agents-title">
+          <div className="section-heading-row">
+            <div><p className="eyebrow">A TOOL FOR EVERY KIND OF STUDY</p><h2 id="agents-title" className="section-title">Study exactly what you need<span className="brand-period">.</span></h2></div>
+            <p className="section-intro">From first read to final review, choose a tool that fits the way you like to learn.</p>
           </div>
-        </Reveal>
-      </section>
+          <div className="landing-tool-grid">
+            {AGENTS.map(agent => (
+              <Link key={agent.id} className={`landing-tool-card${agent.id === 'rag' ? ' is-document' : ''}`} to={`/app?tool=${agent.id}`}>
+                <div className="landing-tool-copy">
+                  <span className="landing-tool-symbol" aria-hidden="true"><i /><i /></span>
+                  <span className="tool-category">{agent.role}</span>
+                  <h3>{agent.name}</h3>
+                  <p>{agent.description}</p>
+                  <span className="tool-feature-action">Open {agent.name}<b aria-hidden="true">↗</b></span>
+                </div>
+                <ToolArtwork kind={agent.id} />
+              </Link>
+            ))}
+          </div>
+          <div className="landing-tools-footer"><span>Made for the moments between “I don’t get it” and “I’ve got this.”</span><span aria-hidden="true">✳</span></div>
+        </section>
 
-      <section className="landing-section" aria-labelledby="browse-title">
-        <h2 id="browse-title" className="section-subtitle">Browse the tools</h2>
-        <Reveal reduced={reduced} distance={60}>
-          <AgentCarousel />
-        </Reveal>
-      </section>
-
-
-      <section id="focus" className="focus-showcase" aria-labelledby="focus-title">
-        <div className="focus-showcase-bg" aria-hidden="true">
-          <SafeEffect fallback={null}>
-            <LightTunnel speed={reduced ? 0 : 0.1} opacity={0.5} />
-          </SafeEffect>
-        </div>
-        <div className="focus-showcase-grid">
+        <section id="focus" className="focus-showcase" aria-labelledby="focus-title">
+          <div className="focus-showcase-inner">
           <div className="focus-showcase-copy">
-            <p className="eyebrow">Focus Mode</p>
-            <FoldText text="Make room for deep work." trigger="scroll" className="section-title fold-heading"
-              fontSize="clamp(40px, 5.4vw, 72px)" fontWeight={500} color="var(--ink)" />
-            <h2 id="focus-title" className="visually-hidden">Make room for deep work.</h2>
-            <Reveal reduced={reduced} distance={40}>
-              <p className="section-body">
-                Focus Mode opens a dedicated session with a countdown. Choose 25, 45 or 60 minutes. A session you
-                complete is recorded toward your streak and profile; a session you end early is not.
-              </p>
-            </Reveal>
-            <Reveal reduced={reduced} distance={30}>
-              <Link to={primaryTo} className="hero-primary">{signedIn ? 'Start a focus session' : 'Get started'}</Link>
-            </Reveal>
+            <p className="eyebrow">A LITTLE SPACE TO THINK</p>
+            <h2 id="focus-title" className="section-title">Make room for<br /><em>deep work.</em></h2>
+            <p className="section-body">Step away from the noise with a timed focus session. Choose a length, settle in, and let the countdown hold your attention for a while.</p>
+            <Link to={primaryTo} state={signedIn ? workspaceState : undefined} className="focus-text-link">{signedIn ? 'Start a focus session' : 'Create your study space'} <span aria-hidden="true">↗</span></Link>
           </div>
-          <div className="focus-showcase-dial">
-            <CometDial
-              value={duration}
-              min={25}
-              max={60}
-              step={1}
-              unit=" min"
-              label="Focus session length"
-              size={300}
-              accent="#5B4FCF"
-              ink="#2B2640"
-              onChangeEnd={raw => setDuration(nearestDuration(raw))}
-            />
-            <p className="focus-dial-readout" aria-live="polite">
-              Session length: <Counter value={duration} fontSize={26} fontWeight={700} textColor="#2B2640" /> minutes
-            </p>
-            <p className="focus-dial-note">This is a preview of your choice. No session starts until you enter Focus Mode.</p>
+          <div className="focus-preview-card">
+            <div className="focus-preview-heading"><span>FOCUS SESSION</span><span className="focus-preview-spark">✧</span></div>
+            <div className="focus-preview-clock" aria-live="polite"><span>{duration}</span><small>MIN</small></div>
+            <p className="focus-preview-caption">A quiet pocket of time, just for you.</p>
+            <div className="focus-preview-options" role="group" aria-label="Preview session length">
+              {FOCUS_DURATIONS.map(option => <button key={option} type="button" className={duration === option ? 'is-selected' : ''} aria-pressed={duration === option} onClick={() => setDuration(option)}>{option}<small>min</small></button>)}
+            </div>
+            <Link to={primaryTo} state={signedIn ? workspaceState : undefined} className="focus-preview-cta">{signedIn ? 'Open focus mode' : 'Get started'} <span>↗</span></Link>
+            <div className="focus-preview-decoration" aria-hidden="true"><i /><i /><i /></div>
           </div>
-        </div>
-      </section>
+          </div>
+        </section>
 
-      <section ref={ctaRef} className="landing-cta" aria-labelledby="cta-title">
-        {crosshairEnabled && (
-          <Crosshair containerRef={ctaRef} color="#5B4FCF" opacity={0.55} thickness={1} gap={6}
-            targetEffect="lock" targetSelector="a, button, [data-crosshair-target]" />
-        )}
-        <h2 id="cta-title" className="cta-title">Ready when you are.</h2>
-        <Link to={primaryTo} className="hero-primary cta-button" data-crosshair-target>
-          {signedIn ? 'Open your workspace' : 'Get Started'}
-        </Link>
-      </section>
+        <section className="landing-cta" aria-labelledby="cta-title">
+          <div className="cta-decoration" aria-hidden="true">✳</div>
+          <p className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</p>
+          <h2 id="cta-title" className="cta-title">Ready when<br /><em>you are.</em></h2>
+          <Link to={primaryTo} state={signedIn ? workspaceState : undefined} className="hero-primary cta-button">{signedIn ? 'Open your workspace' : 'Get started with EUREKA'} <span aria-hidden="true">↗</span></Link>
+        </section>
+      </main>
 
-      <footer className="landing-footer">
-        <span className="landing-wordmark small">EUREKA</span>
-        <span>Your AI study companion</span>
-      </footer>
+      <footer className="landing-footer"><Link to="/" className="landing-wordmark small">EUREKA<span className="brand-period">.</span></Link><span>Make learning make sense.</span><a href="#hero-title">Back to top ↑</a></footer>
     </div>
   );
 }

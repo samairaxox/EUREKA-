@@ -10,6 +10,7 @@ import FocusPage from './pages/FocusPage';
 import WelcomePage from './pages/WelcomePage';
 import './App.css';
 import './styles/theme.css';
+import './styles/eureka-design.css';
 
 export default function App() {
   return (
