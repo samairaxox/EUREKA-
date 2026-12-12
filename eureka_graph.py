@@ -12,13 +12,15 @@ class StudyState(TypedDict):
     num_cards: Optional[int]
 
 def route_agent(state: StudyState) -> StudyState:
-    user_input = state["user_input"].lower().strip()
-    if "quiz" in user_input:
+    user_input = state.get("user_input", "")
+    if not isinstance(user_input, str):
+        raise ValueError("Choose either quiz or flashcards.")
+    user_input = user_input.casefold().strip()
+    if user_input in {"quiz", "generate quiz"}:
         return {**state, "agent_type": "quiz"}
-    elif "flash" in user_input:
+    if user_input in {"flashcards", "flashcard", "generate flashcards"}:
         return {**state, "agent_type": "flashcard"}
-    else:
-        return {**state, "agent_type": "quiz"}
+    raise ValueError("Choose either quiz or flashcards.")
 
 def run_quiz(state: StudyState) -> StudyState:
     num_q = state.get("num_questions") or 5

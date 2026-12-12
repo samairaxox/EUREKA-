@@ -204,7 +204,8 @@ def build_vectorstore(pdf_bytes: bytes | bytearray | str, *, document_id: str = 
         with _embedding_gate:
             return FAISS.from_documents(chunks, _embedding_model())
     except Exception as exc:
-        logger.exception("Embedding/index creation failed for document %s", document_id or "unknown")
+        logger.error("Embedding/index creation failed document_id=%s error_type=%s",
+                     document_id or "unknown", type(exc).__name__)
         raise RuntimeError("Could not create the PDF search index. Check the local embedding model and try again.") from exc
 
 
@@ -219,7 +220,7 @@ def retrieve_context(vectorstore, question: str, *, token_budget: int | None = N
     try:
         docs = vectorstore.similarity_search(question, k=count)
     except Exception as exc:
-        logger.exception("FAISS retrieval failed")
+        logger.error("FAISS retrieval failed error_type=%s", type(exc).__name__)
         raise GroqRequestError("Could not search this PDF. Please upload it again and retry.") from exc
     pieces, pages, used = [], [], 0
     for doc in docs:

@@ -32,10 +32,13 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let cancelled = false;
-    refreshSession().then(payload => {
+    Promise.resolve().then(() => refreshSession()).then(payload => {
       if (cancelled) return;
       if (payload) applySession(payload);
       else clearSession();
+    }).catch(() => {
+      // A broken or unavailable session adapter must leave the app usable anonymously.
+      if (!cancelled) clearSession();
     });
     return () => {
       cancelled = true;

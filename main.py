@@ -12,7 +12,7 @@ import zipfile
 from datetime import datetime, timezone
 from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 from agents import podcast_agent, summarizer_agent, planner_agent
 from eureka_graph import app_graph
@@ -108,12 +108,28 @@ class PlanRequest(BaseModel):
     start_date: str = ""
 
 class QuizRequest(BaseModel):
-    topic: str
-    num_questions: int = 5
+    topic: str = Field(min_length=1, max_length=2000)
+    num_questions: int = Field(default=5, ge=1, le=20)
+
+    @field_validator("topic")
+    @classmethod
+    def _nonblank_topic(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Enter a topic before generating questions.")
+        return value
 
 class FlashcardRequest(BaseModel):
-    topic: str
-    num_cards: int = 10
+    topic: str = Field(min_length=1, max_length=2000)
+    num_cards: int = Field(default=10, ge=1, le=30)
+
+    @field_validator("topic")
+    @classmethod
+    def _nonblank_topic(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Enter a topic before generating flashcards.")
+        return value
 
 class PodcastRequest(BaseModel):
     text: str = Field(min_length=40, max_length=180000)
@@ -225,8 +241,8 @@ async def extract_pdf(request: Request, file: UploadFile = File(...), user: User
         return {"text": text, "pages": page_count}
     except DocumentProcessingError as exc:
         return {"error": str(exc)}
-    except Exception:
-        logger.exception("PDF text extraction failed")
+    except Exception as exc:
+        logger.error("PDF text extraction failed error_type=%s", type(exc).__name__)
         return {"error": "The PDF could not be processed. Check that it is a valid, unlocked PDF."}
 
 @app.post("/summarize")
@@ -242,8 +258,8 @@ def summarize(req: SummaryRequest, request: Request, user: User = Depends(get_cu
         return {"summary": result, "key_points": []}
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception:
-        logger.exception("Summary generation failed")
+    except Exception as exc:
+        logger.error("Summary generation failed error_type=%s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="The summary could not be generated. Please try again shortly.")
 
 @app.post("/plan")
@@ -287,9 +303,10 @@ def quiz(req: QuizRequest, request: Request, user: User = Depends(get_current_us
         record_activity(db, user, "quiz_generated", local_today(request.headers.get("X-Local-Date")))
         db.commit()
         return {"questions": result["result"]}
-    except Exception as e:
-        print(f"ERROR: {e}")
-        raise
+    except Exception as exc:
+        db.rollback()
+        logger.error("Quiz generation failed error_type=%s", type(exc).__name__)
+        raise HTTPException(status_code=502, detail="The quiz could not be generated. Please try again shortly.") from exc
 
 @app.post("/flashcards")
 def flashcards(req: FlashcardRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -305,9 +322,10 @@ def flashcards(req: FlashcardRequest, request: Request, user: User = Depends(get
         record_activity(db, user, "flashcards", local_today(request.headers.get("X-Local-Date")))
         db.commit()
         return {"cards": result["result"]}
-    except Exception as e:
-        print(f"ERROR: {e}")
-        raise
+    except Exception as exc:
+        db.rollback()
+        logger.error("Flashcard generation failed error_type=%s", type(exc).__name__)
+        raise HTTPException(status_code=502, detail="Flashcards could not be generated. Please try again shortly.") from exc
 
 # ── RAG request models ───────────────────────────
 class RagQuizRequest(BaseModel):
@@ -376,9 +394,9 @@ def _create_podcast(text: str, request: Request, user: User, db: Session, *,
         if str(exc).startswith("Groq is temporarily rate-limited"):
             raise HTTPException(status_code=429, detail=str(exc)) from exc
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception:
+    except Exception as exc:
         db.rollback()
-        logger.exception("Podcast generation failed")
+        logger.error("Podcast generation failed error_type=%s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="The podcast could not be generated. Please try again shortly.")
 
 
@@ -421,8 +439,8 @@ async def extract_podcast_documents(request: Request, files: list[UploadFile] = 
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception:
-        logger.exception("Podcast document extraction failed")
+    except Exception as exc:
+        logger.error("Podcast document extraction failed error_type=%s", type(exc).__name__)
         raise HTTPException(status_code=422, detail="One or more files could not be read. Check the file format and try again.")
 
 
@@ -447,9 +465,9 @@ def create_rag_podcast(req: RagPodcastRequest, request: Request, user: User = De
                                check_rate_limit=False)
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
         db.rollback()
-        logger.exception("PDF podcast context retrieval failed")
+        logger.error("PDF podcast context retrieval failed error_type=%s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="The PDF content could not be prepared for a podcast.")
 
 
@@ -543,8 +561,8 @@ async def rag_upload(request: Request, file: UploadFile = File(...), user: User 
         raise
     except DocumentProcessingError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception:
-        logger.exception("PDF indexing failed")
+    except Exception as exc:
+        logger.error("PDF indexing failed error_type=%s", type(exc).__name__)
         raise HTTPException(status_code=503, detail="The PDF could not be indexed. Check the embedding setup and try again.")
     finally:
         if temporary_path:
@@ -568,8 +586,8 @@ def rag_quiz(req: RagQuizRequest, request: Request, user: User = Depends(get_cur
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception:
-        logger.exception("RAG quiz generation failed")
+    except Exception as exc:
+        logger.error("RAG quiz generation failed error_type=%s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="The PDF quiz could not be generated. Please try again shortly.")
 
 @app.post("/rag/summarize")
@@ -587,8 +605,8 @@ def rag_summarize(req: RagSummarizeRequest, request: Request, user: User = Depen
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception:
-        logger.exception("RAG summary generation failed")
+    except Exception as exc:
+        logger.error("RAG summary generation failed error_type=%s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="The PDF summary could not be generated. Please try again shortly.")
 
 @app.post("/rag/flashcards")
@@ -606,8 +624,8 @@ def rag_flashcards(req: RagFlashcardsRequest, request: Request, user: User = Dep
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception:
-        logger.exception("RAG flashcard generation failed")
+    except Exception as exc:
+        logger.error("RAG flashcard generation failed error_type=%s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="PDF flashcards could not be generated. Please try again shortly.")
 
 @app.post("/rag/plan")
@@ -662,6 +680,6 @@ def rag_ask(req: RagAskRequest, request: Request, user: User = Depends(get_curre
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception:
-        logger.exception("RAG question answering failed")
+    except Exception as exc:
+        logger.error("RAG question answering failed error_type=%s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="The PDF could not answer this question right now. Please try again shortly.")

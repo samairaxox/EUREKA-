@@ -30,10 +30,6 @@ function hoursAndMinutes(total = 0) {
   return `${hours} h ${minutes} min`;
 }
 
-function plural(count, word) {
-  return `${count} ${count === 1 ? word : `${word}s`}`;
-}
-
 export default function ProfilePage() {
   const { user, updateUser, logout } = useAuth();
   const { progress, refresh, error } = useProgress();
