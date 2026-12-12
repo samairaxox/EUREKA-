@@ -13,6 +13,10 @@ from database_safety import assert_safe_database_selection, configure_test_envir
 # the application config, or database engine. There is deliberately no fallback.
 configure_test_environment()
 
+# Model adapters are stubbed below. This non-secret value lets provider clients
+# initialize in CI without granting credentials or allowing live API calls.
+os.environ.setdefault("GROQ_API_KEY", "test-only-no-provider-calls")
+
 # Tests build the schema from the models. Startup migrations would try to create the same tables again.
 os.environ["AUTO_MIGRATE"] = "false"
 os.environ["JWT_SECRET"] = "test_secret_value_that_is_long_enough_for_hs256_0123456789"

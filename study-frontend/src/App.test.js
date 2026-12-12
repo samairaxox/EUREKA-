@@ -10,6 +10,19 @@ import { errorMessage } from './api/client';
 import { toLocalDateString } from './streak';
 import { makeYearGrid } from './StreakTracker';
 
+jest.mock('./api/client', () => ({
+  api: { get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn(), delete: jest.fn() },
+  refreshSession: jest.fn(() => Promise.resolve(null)),
+  setAccessToken: jest.fn(),
+  SESSION_EXPIRED_EVENT: 'eureka:session-expired',
+  ACTIVITY_EVENT: 'eureka:activity',
+  errorMessage: (error, fallback = 'Something went wrong. Please try again.') => {
+    if (!error?.response) return 'Could not reach the EUREKA server. Check that the API is running and try again.';
+    if (error.response.status === 429) return error.response.data?.detail || 'Too many requests. Please wait a moment and try again.';
+    return error.response.data?.detail || fallback;
+  },
+}));
+
 function renderWithProviders(ui, route = '/') {
   return render(
     <AuthProvider>
@@ -22,9 +35,11 @@ function renderWithProviders(ui, route = '/') {
 
 test('landing page presents EUREKA and a clear call to action', async () => {
   renderWithProviders(<LandingPage />);
-  expect(screen.getByRole('heading', { level: 1, name: 'Eureka' })).toBeInTheDocument();
-  expect(screen.getAllByText(/Every question opens a new line of/).length).toBeGreaterThan(0);
-  expect(screen.getAllByRole('link', { name: /get started|sign in/i }).length).toBeGreaterThan(0);
+  expect(screen.getByRole('link', { name: 'EUREKA home' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: /Make learning make sense\./i })).toBeInTheDocument();
+  expect(screen.getByText(/Six focused tools, built around how you learn/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Build your study space/i })).toHaveAttribute('href', '/signin?mode=register');
+  expect(screen.getAllByRole('link', { name: /Sign in/i }).every(link => link.getAttribute('href') === '/signin')).toBe(true);
 });
 
 test('the carousel lists only the real study tools', () => {

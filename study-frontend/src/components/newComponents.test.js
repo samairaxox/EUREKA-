@@ -4,6 +4,14 @@ import ProgressTransition from './ProgressTransition';
 import WelcomePage from '../pages/WelcomePage';
 import { AuthProvider } from '../auth/AuthContext';
 
+jest.mock('../api/client', () => ({
+  api: { get: jest.fn(), post: jest.fn(), put: jest.fn(), patch: jest.fn(), delete: jest.fn() },
+  refreshSession: jest.fn(() => Promise.resolve(null)),
+  setAccessToken: jest.fn(),
+  SESSION_EXPIRED_EVENT: 'eureka:session-expired',
+  ACTIVITY_EVENT: 'eureka:activity',
+}));
+
 test('progress transition finishes on its own and reports completion', () => {
   jest.useFakeTimers();
   const onDone = jest.fn();

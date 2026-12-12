@@ -1,0 +1,51 @@
+[
+  {
+    "id": "os-process-vs-thread",
+    "subject": "Operating Systems",
+    "source": "A process has its own address space and resources. Threads within a process share its address space but have separate stacks and registers.",
+    "must_preserve": ["processes have separate address spaces", "threads share the process address space", "threads have separate stacks and registers"],
+    "must_not_claim": ["threads have separate process address spaces"]
+  },
+  {
+    "id": "ml-overfitting",
+    "subject": "Machine Learning",
+    "source": "Overfitting occurs when a model fits training data too closely, including noise, and performs poorly on unseen data. Regularization and validation can help detect or reduce it.",
+    "must_preserve": ["fits training data too closely", "poor generalization to unseen data", "regularization or validation can help"],
+    "must_not_claim": ["overfitting improves unseen-data performance"]
+  },
+  {
+    "id": "network-dns",
+    "subject": "Computer Networks",
+    "source": "DNS maps human-readable domain names to IP addresses. DNS does not encrypt web traffic; HTTPS provides transport encryption and authentication.",
+    "must_preserve": ["DNS resolves domain names to IP addresses", "DNS itself does not encrypt web traffic", "HTTPS provides encryption and authentication"],
+    "must_not_claim": ["DNS encrypts all web traffic"]
+  },
+  {
+    "id": "db-acid",
+    "subject": "Database Systems",
+    "source": "Atomicity means a transaction completes entirely or not at all. Durability means committed changes survive failures.",
+    "must_preserve": ["atomicity is all-or-nothing", "durability preserves committed changes after failures"],
+    "must_not_claim": ["durability means uncommitted writes are saved"]
+  },
+  {
+    "id": "security-hashing",
+    "subject": "Information Security",
+    "source": "Password hashing is one-way and should use a slow, salted password hashing algorithm. Encryption is reversible with the appropriate key.",
+    "must_preserve": ["password hashes are not intended to be reversed", "password storage should use salt and a slow algorithm", "encryption is reversible with a key"],
+    "must_not_claim": ["password hashes should be decrypted to authenticate users"]
+  },
+  {
+    "id": "economics-opportunity-cost",
+    "subject": "Economics",
+    "source": "Opportunity cost is the value of the best alternative forgone when a choice is made.",
+    "must_preserve": ["value of the next-best alternative given up"],
+    "must_not_claim": ["sum of every alternative not chosen"]
+  },
+  {
+    "id": "biology-photosynthesis",
+    "subject": "Biology",
+    "source": "In photosynthesis, plants use light energy to convert carbon dioxide and water into sugars, releasing oxygen as a by-product.",
+    "must_preserve": ["light energy", "carbon dioxide and water", "sugar production", "oxygen release"],
+    "must_not_claim": ["plants obtain the carbon in sugar from soil minerals"]
+  }
+]
