@@ -841,6 +841,14 @@ third-party components commercially.
 
 ------------------------------------------------------------------------
 
+### Optional isolated local PostgreSQL
+
+If port 5432 belongs to another PostgreSQL instance, a dedicated development
+instance can run on port 55433. Set `EUREKA_DEV_DATABASE_PORT=55433` and point
+`DATABASE_URL` at its `eureka_dev` database in the ignored `.env` file. Start
+that PostgreSQL instance before running `alembic upgrade head` and the API.
+Keep its credentials and data directory out of Git.
+
 ## Document visuals and podcast playback
 
 PDF pages with embedded images or vector drawings are rendered and sent to the

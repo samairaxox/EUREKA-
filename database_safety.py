@@ -60,8 +60,14 @@ def validate_development_database_url(value: str | URL | None) -> URL:
         raise _safe_error("the development DATABASE_URL must use PostgreSQL with the synchronous psycopg driver.")
     if not url.host or url.host.casefold() not in DEVELOPMENT_DATABASE_HOSTS:
         raise _safe_error("the development database must use localhost or the local Compose service 'db'.")
-    if port != DEVELOPMENT_DATABASE_PORT:
-        raise _safe_error(f"the development database must use local PostgreSQL port {DEVELOPMENT_DATABASE_PORT}.")
+    try:
+        allowed_port = int(os.environ.get("EUREKA_DEV_DATABASE_PORT", DEVELOPMENT_DATABASE_PORT))
+    except ValueError as exc:
+        raise _safe_error("EUREKA_DEV_DATABASE_PORT must be a valid port.") from exc
+    if allowed_port not in {DEVELOPMENT_DATABASE_PORT, 55433}:
+        raise _safe_error("EUREKA_DEV_DATABASE_PORT must be 5432 or the isolated development port 55433.")
+    if port != allowed_port:
+        raise _safe_error(f"the development database must use local PostgreSQL port {allowed_port}.")
     if not url.database:
         raise _safe_error("the development DATABASE_URL must name its database explicitly.")
     if url.database.casefold() != DEVELOPMENT_DATABASE_NAME:

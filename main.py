@@ -1,7 +1,7 @@
 from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
-from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.exc import OperationalError, ProgrammingError
 import logging
 import hashlib
 import io
@@ -77,6 +77,16 @@ async def _database_schema_error(request, exc: ProgrammingError):
         )
     logger.exception("Database error on %s", request.url.path)
     return JSONResponse(status_code=500, content={"detail": "A database error occurred. Please try again."})
+
+
+@app.exception_handler(OperationalError)
+async def _database_connection_error(request, exc: OperationalError):
+    # Handle connection failures inside the CORS middleware so browsers receive
+    # the response and can show a useful message. Never expose connection strings.
+    logger.error("Database connection failed on %s", request.url.path)
+    return JSONResponse(status_code=503, content={
+        "detail": "The EUREKA database is unavailable. Check the PostgreSQL connection settings and try again."
+    })
 
 
 @app.get("/health")
