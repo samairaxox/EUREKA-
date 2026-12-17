@@ -63,6 +63,6 @@ test('rejects unsupported source files before requesting generation', async () =
   render(<Podcast />);
   const input = document.querySelector('input[type="file"]');
   fireEvent.change(input, { target: { files: [new File(['bad'], 'notes.exe')] } });
-  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Add PDF, Word, PowerPoint, or plain text files'));
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Add PDF, Word, PowerPoint, text, PNG, JPEG, or WebP files'));
   expect(api.post).not.toHaveBeenCalled();
 });
