@@ -1,5 +1,8 @@
 """Authentication endpoints: email/password, Google sign-in, refresh rotation, logout."""
 import re
+import os
+import ipaddress
+import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
@@ -126,6 +129,26 @@ def register(body: RegisterRequest, request: Request, response: Response, db: Se
         display_name=display_name,
         password_hash=hash_password(body.password),
     )
+    db.add(user)
+    db.flush()
+    return _issue_session(db, user, response)
+
+
+@router.post("/local-session")
+def local_session(request: Request, response: Response, db: Session = Depends(get_db)):
+    """Opt-in local development session for a dedicated, isolated guest account."""
+    _require_csrf_header(request.headers.get(CSRF_HEADER))
+    try:
+        loopback = ipaddress.ip_address(request.client.host).is_loopback
+    except (ValueError, AttributeError):
+        loopback = False
+    if not (os.getenv("EUREKA_LOCAL_GUEST", "false").lower() == "true"
+            and settings.environment in {"development", "dev", "local"} and loopback):
+        raise HTTPException(status_code=404, detail="Not found.")
+    enforce(request, "auth", settings.rate_limit_auth_per_minute)
+    # Each browser gets its own guest account, with no password or external identity.
+    user = User(email=f"guest-{uuid.uuid4().hex}@local.invalid", display_name="Guest Student",
+                email_verified=False, password_hash=None)
     db.add(user)
     db.flush()
     return _issue_session(db, user, response)

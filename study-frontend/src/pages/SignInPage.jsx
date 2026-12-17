@@ -7,7 +7,7 @@ import SignInBackground from '../components/SignInBackground';
 import GoogleSignIn from '../components/GoogleSignIn';
 
 export default function SignInPage() {
-  const { status, login, register, googleSignIn } = useAuth();
+  const { status, login, register, googleSignIn, localGuest } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -38,6 +38,14 @@ export default function SignInPage() {
   }, [googleSignIn, finish]);
 
   const onGoogleError = useCallback(message => setError(message), []);
+
+  const enterGuest = async () => {
+    setBusy(true);
+    setError('');
+    try { await localGuest(); navigate('/app', { replace: true }); }
+    catch (err) { setError(errorMessage(err, 'Could not start a local guest session.')); }
+    finally { setBusy(false); }
+  };
 
   if (status === 'authenticated') return <Navigate to={destination} replace />;
 
@@ -105,6 +113,9 @@ export default function SignInPage() {
 
         <div className="signin-divider"><span>or</span></div>
         <GoogleSignIn onCredential={onGoogle} onError={onGoogleError} />
+        {process.env.REACT_APP_LOCAL_GUEST === 'true' && (
+          <button type="button" className="submit-btn" disabled={busy} onClick={enterGuest}>Continue as local guest</button>
+        )}
       </div>
     </main>
   );

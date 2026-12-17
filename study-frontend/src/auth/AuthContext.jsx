@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { authApi } from '../api/auth';
 import { refreshSession, setAccessToken, SESSION_EXPIRED_EVENT } from '../api/client';
+import { api, CSRF_HEADERS } from '../api/client';
 
 const AuthContext = createContext(null);
 
@@ -58,6 +59,12 @@ export function AuthProvider({ children }) {
     return payload.user;
   }, [applySession]);
 
+  const localGuest = useCallback(async () => {
+    const { data } = await api.post('/auth/local-session', null, { headers: CSRF_HEADERS });
+    applySession(data);
+    return data.user;
+  }, [applySession]);
+
   const register = useCallback(async (email, password, displayName) => {
     const payload = await authApi.register(email, password, displayName);
     applySession(payload);
@@ -82,8 +89,8 @@ export function AuthProvider({ children }) {
   const updateUser = useCallback(patch => setUser(current => (current ? { ...current, ...patch } : current)), []);
 
   const value = useMemo(
-    () => ({ status, user, login, register, googleSignIn, logout, updateUser }),
-    [status, user, login, register, googleSignIn, logout, updateUser],
+    () => ({ status, user, login, register, googleSignIn, logout, updateUser, localGuest }),
+    [status, user, login, register, googleSignIn, logout, updateUser, localGuest],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
