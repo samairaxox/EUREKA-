@@ -8,10 +8,24 @@ from typing import Iterable
 import pymupdf as fitz
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from visual_processing import VisualProcessingError, pdf_visual_text
 
 
 class DocumentProcessingError(ValueError):
     """The uploaded document cannot be safely read as text."""
+
+
+def _page_text(page, number: int) -> str:
+    text = _normalize_page_text(page.get_text("text") or "")
+    # Charts can be vector drawings even on pages with selectable text.
+    if os.getenv("DOCUMENT_VISION_ENABLED", "true").lower() == "true":
+        try:
+            visual = pdf_visual_text(page, number)
+        except VisualProcessingError as exc:
+            raise DocumentProcessingError(str(exc)) from exc
+        if visual:
+            text = f"{text}\n[Visual content on page {number}]\n{visual}".strip()
+    return text
 
 
 def _normalize_page_text(text: str) -> str:
@@ -36,7 +50,9 @@ def extract_pdf_pages(source: bytes | bytearray | str, *, min_chars: int | None 
         total_chars = 0
         for page_index in range(total_pages):
             try:
-                text = doc.load_page(page_index).get_text("text") or ""
+                text = _page_text(doc.load_page(page_index), page_index + 1)
+            except DocumentProcessingError:
+                raise
             except Exception as exc:
                 raise DocumentProcessingError(f"Could not extract page {page_index + 1} from this PDF.") from exc
             text = _normalize_page_text(text)
@@ -119,7 +135,9 @@ def extract_pdf_chunks(
         total_chars = 0
         for page_index in range(total_pages):
             try:
-                text = _normalize_page_text(doc.load_page(page_index).get_text("text") or "")
+                text = _page_text(doc.load_page(page_index), page_index + 1)
+            except DocumentProcessingError:
+                raise
             except Exception as exc:
                 raise DocumentProcessingError(f"Could not extract page {page_index + 1} from this PDF.") from exc
             if not text:

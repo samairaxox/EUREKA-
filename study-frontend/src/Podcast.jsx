@@ -45,17 +45,23 @@ export default function Podcast() {
   const fileRef = useRef(null);
   const pendingSeekRef = useRef(null);
   const objectUrlRef = useRef('');
+  const speechRef = useRef(null);
+  const speechIndexRef = useRef(0);
 
   useEffect(() => { markTodayAsStudied(); }, []);
-  useEffect(() => () => { if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current); }, []);
+  useEffect(() => () => {
+    if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+    if (speechRef.current && window.speechSynthesis) window.speechSynthesis.cancel();
+  }, []);
 
   const dialogue = useMemo(() => episode?.dialogue || [], [episode?.dialogue]);
   const currentTime = playback.current;
   const activeLineIndex = useMemo(() => {
     if (!dialogue.length) return -1;
+    if (!audioUrl) return speechIndexRef.current;
     return dialogue.findIndex(line => currentTime >= Number(line.start_seconds || 0)
       && currentTime < Number(line.end_seconds || 0));
-  }, [dialogue, currentTime]);
+  }, [dialogue, currentTime, audioUrl]);
   const chapters = useMemo(() => {
     const seen = new Set();
     return dialogue.filter(line => {
@@ -123,11 +129,30 @@ export default function Podcast() {
         response = await api.post('/podcast', { ...options, text: combinedNotes }, { timeout: 900000 });
       }
       const nextEpisode = { ...response.data, saved_at: new Date().toISOString(), resume_seconds: 0 };
+      if (window.speechSynthesis && speechRef.current) {
+        speechRef.current = null;
+        window.speechSynthesis.cancel();
+        setIsPlaying(false);
+      }
+      speechIndexRef.current = 0;
       pendingSeekRef.current = 0;
-      await setAudioFromId(nextEpisode.audio_id);
+      if (nextEpisode.audio_id) {
+        try { await setAudioFromId(nextEpisode.audio_id); }
+        catch {
+          if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+          objectUrlRef.current = '';
+          setAudioUrl('');
+          setError('Audio could not be loaded. The transcript is ready; use browser speech or retry.');
+        }
+      } else {
+        if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = '';
+        setAudioUrl('');
+      }
       setEpisode(nextEpisode);
       setPlayback({ current: 0, total: Number(nextEpisode.duration_seconds || 0) });
-      updateLibrary(nextEpisode);
+      if (nextEpisode.audio_id) updateLibrary(nextEpisode);
+      if (nextEpisode.audio_warning) setError(nextEpisode.audio_warning);
     } catch (requestError) {
       setUploading(false);
       setError(requestError.response ? errorMessage(requestError, 'Could not create the podcast.')
@@ -163,11 +188,38 @@ export default function Podcast() {
   };
 
   const jumpChapter = seconds => {
+    if (!audioUrl) return;
     seekTo(seconds);
     if (audioRef.current?.paused) audioRef.current.play().catch(() => {});
   };
 
   const togglePlay = () => {
+    if (!audioUrl) {
+      const synth = window.speechSynthesis;
+      if (!synth || !window.SpeechSynthesisUtterance) {
+        setError('Browser speech is unavailable. Generate the episode again to retry audio.');
+        return;
+      }
+      if (synth.paused) { synth.resume(); setIsPlaying(true); return; }
+      if (synth.speaking) { synth.pause(); setIsPlaying(false); return; }
+      const speakLine = index => {
+        if (index >= dialogue.length) { speechRef.current = null; speechIndexRef.current = 0; setIsPlaying(false); return; }
+        const utterance = new window.SpeechSynthesisUtterance(dialogue[index].text);
+        utterance.lang = language === 'Hindi' ? 'hi-IN' : 'en-US';
+        utterance.pitch = dialogue[index].speaker === 'HOST_A' ? 1.1 : 0.9;
+        utterance.onstart = () => {
+          speechIndexRef.current = index;
+          setIsPlaying(true);
+          setPlayback({ current: index, total: dialogue.length });
+        };
+        utterance.onend = () => { if (speechRef.current === utterance) speakLine(index + 1); };
+        utterance.onerror = () => { speechRef.current = null; setIsPlaying(false); setError('Browser speech could not play this episode.'); };
+        speechRef.current = utterance;
+        synth.speak(utterance);
+      };
+      speakLine(speechIndexRef.current >= dialogue.length ? 0 : speechIndexRef.current);
+      return;
+    }
     if (!audioRef.current) return;
     if (audioRef.current.paused) audioRef.current.play().catch(() => setError('Audio playback could not start. Please try again.'));
     else audioRef.current.pause();
@@ -175,9 +227,9 @@ export default function Podcast() {
 
   const selectFiles = event => {
     const selected = Array.from(event.target.files || []);
-    const unsupported = selected.find(file => !/\.(pdf|txt|docx|pptx)$/i.test(file.name));
+    const unsupported = selected.find(file => !/\.(pdf|txt|docx|pptx|png|jpe?g|webp)$/i.test(file.name));
     if (unsupported) {
-      setError('Add PDF, Word, PowerPoint, or plain text files. You can also paste notes below.');
+      setError('Add PDF, Word, PowerPoint, text, PNG, JPEG, or WebP files.');
       event.target.value = '';
       return;
     }
@@ -203,9 +255,9 @@ export default function Podcast() {
           </label>
 
           <div className="podcast-upload-row">
-            <div><strong>Add source files</strong><small>PDF, DOCX, PPTX or TXT · up to 8 files</small></div>
+            <div><strong>Add source files</strong><small>Documents or images · up to 8 files</small></div>
             <button className="podcast-button podcast-button--quiet" type="button" onClick={() => fileRef.current?.click()}>Choose files</button>
-            <input ref={fileRef} className="podcast-visually-hidden" type="file" multiple accept=".pdf,.docx,.pptx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation" onChange={selectFiles} />
+            <input ref={fileRef} className="podcast-visually-hidden" type="file" multiple accept=".pdf,.docx,.pptx,.txt,.png,.jpg,.jpeg,.webp" onChange={selectFiles} />
           </div>
           {files.length > 0 && <ul className="podcast-file-list" aria-label="Selected files">
             {files.map((file, index) => <li key={`${file.name}-${index}`}><span>{file.name}</span>
@@ -250,7 +302,7 @@ export default function Podcast() {
               <div className={`podcast-waveform${isPlaying ? ' is-playing' : ''}`} aria-label={isPlaying ? 'Audio playing' : 'Audio paused'}>
                 {Array.from({ length: 48 }, (_, index) => <i key={index} style={{ '--wave-height': `${12 + ((index * 17 + 9) % 23)}px`, '--wave-delay': `${(index % 12) * 45}ms` }} />)}
               </div>
-              <audio ref={audioRef} src={audioUrl} preload="metadata" onPlay={() => setIsPlaying(true)} onPause={() => setIsPlaying(false)}
+              {audioUrl && <audio ref={audioRef} src={audioUrl} preload="metadata" onPlay={() => setIsPlaying(true)} onPause={() => setIsPlaying(false)}
                 onLoadedMetadata={event => {
                   event.currentTarget.volume = 0.85;
                   if (pendingSeekRef.current !== null) {
@@ -268,20 +320,20 @@ export default function Podcast() {
                     setEpisode(updated);
                     updateLibrary(updated);
                   }
-                }} onEnded={() => setIsPlaying(false)} />
-              <div className="podcast-timeline">
+                }} onEnded={() => setIsPlaying(false)} />}
+              {audioUrl && <div className="podcast-timeline">
                 <input aria-label="Seek podcast" type="range" min="0" max={playback.total || 0} step="0.1" value={Math.min(playback.current, playback.total || 0)} style={{ '--podcast-progress': `${progress}%` }} onChange={event => seekTo(Number(event.target.value))} />
                 <div><span>{formatTime(playback.current)}</span><span>{formatTime(playback.total)}</span></div>
-              </div>
+              </div>}
               <div className="podcast-player-controls">
-                <label className="podcast-speed"><span className="podcast-visually-hidden">Playback speed</span><select aria-label="Playback speed" defaultValue="1" onChange={event => { if (audioRef.current) audioRef.current.playbackRate = Number(event.target.value); }}>
+                {audioUrl && <label className="podcast-speed"><span className="podcast-visually-hidden">Playback speed</span><select aria-label="Playback speed" defaultValue="1" onChange={event => { if (audioRef.current) audioRef.current.playbackRate = Number(event.target.value); }}>
                   {[0.75, 1, 1.25, 1.5, 1.75, 2].map(value => <option value={value} key={value}>{value}×</option>)}
-                </select></label>
-                <button type="button" className="podcast-skip" aria-label="Back 15 seconds" onClick={() => seekTo(playback.current - 15)}>↶ <small>15</small></button>
+                </select></label>}
+                {audioUrl && <button type="button" className="podcast-skip" aria-label="Back 15 seconds" onClick={() => seekTo(playback.current - 15)}>↶ <small>15</small></button>}
                 <button type="button" className="podcast-main-play" onClick={togglePlay} aria-label={isPlaying ? 'Pause podcast' : 'Play podcast'}>{isPlaying ? 'Ⅱ' : '▶'}</button>
-                <button type="button" className="podcast-skip" aria-label="Forward 15 seconds" onClick={() => seekTo(playback.current + 15)}>↷ <small>15</small></button>
-                <label className="podcast-volume"><span aria-hidden="true">◖</span><input aria-label="Volume" type="range" min="0" max="1" step="0.05" defaultValue="0.85" onChange={event => { if (audioRef.current) audioRef.current.volume = Number(event.target.value); }} /></label>
-                <a className="podcast-download" href={audioUrl} download={`${episode.title.replace(/[^a-z0-9-]/gi, '-').slice(0, 60) || 'eureka-podcast'}.mp3`} aria-label="Download episode MP3">↓</a>
+                {audioUrl && <button type="button" className="podcast-skip" aria-label="Forward 15 seconds" onClick={() => seekTo(playback.current + 15)}>↷ <small>15</small></button>}
+                {audioUrl && <label className="podcast-volume"><span aria-hidden="true">◖</span><input aria-label="Volume" type="range" min="0" max="1" step="0.05" defaultValue="0.85" onChange={event => { if (audioRef.current) audioRef.current.volume = Number(event.target.value); }} /></label>}
+                {audioUrl && <a className="podcast-download" href={audioUrl} download={`${episode.title.replace(/[^a-z0-9-]/gi, '-').slice(0, 60) || 'eureka-podcast'}.mp3`} aria-label="Download episode MP3">↓</a>}
               </div>
               {chapters.length > 0 && <div className="podcast-chapters"><h4>Chapters</h4>{chapters.map(chapter => <button type="button" key={chapter.title} onClick={() => jumpChapter(chapter.time)}><span>{chapter.title}</span><time>{formatTime(chapter.time)}</time></button>)}</div>}
               <details className="podcast-transcript-details" open>

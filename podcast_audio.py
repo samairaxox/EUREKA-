@@ -18,7 +18,7 @@ def _voice_pair(language: str) -> tuple[str, str]:
         defaults = ("en-IN-NeerjaNeural", "en-IN-PrabhatNeural")
     else:
         defaults = ("en-US-AriaNeural", "en-US-GuyNeural")
-    return os.getenv("PODCAST_HOST_A_VOICE", defaults[0]), os.getenv("PODCAST_HOST_B_VOICE", defaults[1])
+    return os.getenv("PODCAST_HOST_A_VOICE") or defaults[0], os.getenv("PODCAST_HOST_B_VOICE") or defaults[1]
 
 
 async def _render_edge(lines: list[dict], target: Path, language: str) -> list[float]:
@@ -33,16 +33,39 @@ async def _render_edge(lines: list[dict], target: Path, language: str) -> list[f
     with tempfile.TemporaryDirectory(prefix="eureka-podcast-") as tmp:
         pieces = []
         durations = []
-        for index, line in enumerate(lines):
+        gate = asyncio.Semaphore(3)
+
+        async def render_line(index, line):
             voice = voices[0] if line["speaker"] == "HOST_A" else voices[1]
             piece = Path(tmp) / f"{index:04d}.mp3"
-            await edge_tts.Communicate(line["text"], voice).save(str(piece))
-            pieces.append(piece)
+            async with gate:
+                for attempt in range(3):
+                    try:
+                        await asyncio.wait_for(edge_tts.Communicate(line["text"], voice).save(str(piece)), timeout=45)
+                        break
+                    except Exception:
+                        if attempt == 2:
+                            raise
+                        await asyncio.sleep(1 + attempt)
             try:
                 from mutagen.mp3 import MP3
-                durations.append(float(MP3(piece).info.length))
+                return piece, float(MP3(piece).info.length)
             except Exception as exc:
                 raise RuntimeError("Podcast audio timing could not be calculated.") from exc
+        tasks = [asyncio.create_task(render_line(index, line)) for index, line in enumerate(lines)]
+        try:
+            results = await asyncio.gather(*tasks)
+        except Exception as exc:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise RuntimeError("Speech synthesis failed. Check access to Microsoft Edge Speech and retry.") from exc
+        for result in results:
+            if isinstance(result, BaseException):
+                raise RuntimeError("Speech synthesis failed. Check access to Microsoft Edge Speech and retry.") from result
+            piece, duration = result
+            pieces.append(piece)
+            durations.append(duration)
         with target.open("wb") as output:
             for piece in pieces:
                 data = piece.read_bytes()
@@ -70,7 +93,8 @@ def generate_podcast_audio(lines: list[dict], language: str) -> tuple[str, list[
     episode_id = f"eureka-{uuid.uuid4().hex}.mp3"
     target = root / episode_id
     try:
-        durations = asyncio.run(_render_edge(lines, target, language))
+        timeout = max(30, min(600, int(os.getenv("PODCAST_AUDIO_TIMEOUT_SECONDS", "120"))))
+        durations = asyncio.run(asyncio.wait_for(_render_edge(lines, target, language), timeout=timeout))
     except RuntimeError:
         target.unlink(missing_ok=True)
         raise

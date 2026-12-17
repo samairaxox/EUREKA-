@@ -11,11 +11,14 @@ import math
 import logging
 from datetime import date, datetime, timedelta
 from llm_runtime import LLM_GATE
+from podcast_errors import PodcastScriptError
 from email.utils import parsedate_to_datetime
 
 load_dotenv()
 
 logger = logging.getLogger(__name__)
+
+
 
 llm = ChatGroq(
     model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"), temperature=0.5,
@@ -219,6 +222,19 @@ def podcast_agent(text: str, *, format: str = "Deep Dive", duration: str = "Shor
 
     # The second stage writes a validated dialogue using only the extracted concepts.
     notes = "\n\n".join(concept_notes)
+    budget = max(3000, int(os.getenv("PODCAST_CONCEPT_MAX_CHARS", "24000")))
+    for _ in range(5):
+        if len(notes) <= budget:
+            break
+        sections = split_plain_text(notes, chunk_size_tokens=max(200, budget // 6), overlap_tokens=0)
+        if len(sections) < 2:
+            sections = [notes[:len(notes) // 2], notes[len(notes) // 2:]]
+        notes = "\n\n".join(
+            _invoke_summary(concept_chain, {"text": "Compress these concept notes to their essential facts:\n" + section}).content.strip()
+            for section in sections
+        )
+    if len(notes) > budget:
+        raise ValueError("The source is too long to fit the podcast. Split it into smaller documents.")
     prompt = PromptTemplate.from_template(
         "Create a two-host educational podcast from the source notes below. Return ONLY a JSON object with "
         "keys title, description, estimated_duration_minutes, chapters, and takeaways. Each chapter has "
@@ -239,30 +255,45 @@ def podcast_agent(text: str, *, format: str = "Deep Dive", duration: str = "Shor
         "format": format, "duration": duration, "language": language,
         "instructions": instructions.strip()[:1200] or "None", "notes": notes,
     })
-    parsed = safe_parse(result.content, agent_name="podcast", expected_root="object")
+    try:
+        parsed = safe_parse(result.content, agent_name="podcast", expected_root="object")
+    except ValueError as exc:
+        raise PodcastScriptError("The podcast script was incomplete. Please try again.") from exc
     chapters = parsed.get("chapters")
+    if not chapters and isinstance(parsed.get("dialogue"), list):
+        chapters = [{"title": "Episode", "dialogue": parsed["dialogue"]}]
     if not isinstance(parsed.get("title"), str) or not isinstance(chapters, list) or not chapters:
-        raise ValueError("The podcast script was incomplete. Please try again.")
+        raise PodcastScriptError("The podcast script was incomplete. Please try again.")
     dialogue = []
     for chapter in chapters:
         if not isinstance(chapter, dict) or not isinstance(chapter.get("dialogue"), list):
-            raise ValueError("The podcast script contained an invalid chapter. Please try again.")
+            raise PodcastScriptError("The podcast script contained an invalid chapter. Please try again.")
         for line in chapter["dialogue"]:
-            if (isinstance(line, dict) and line.get("speaker") in {"HOST_A", "HOST_B"}
-                    and isinstance(line.get("text"), str) and line["text"].strip()):
-                dialogue.append({"speaker": line["speaker"], "text": line["text"].strip(),
+            if (isinstance(line, dict) and isinstance(line.get("text"), str) and line["text"].strip()):
+                dialogue.append({"speaker": line.get("speaker"), "text": line["text"].strip(),
                                  "chapter": str(chapter.get("title") or "Episode")})
-    if len(dialogue) < 4 or any(a["speaker"] == b["speaker"] for a, b in zip(dialogue, dialogue[1:])):
-        raise ValueError("The podcast script did not contain a valid alternating conversation. Please try again.")
+    if len(dialogue) < 4:
+        raise PodcastScriptError("The podcast script did not contain enough dialogue. Please try again.")
+    # Models sometimes repeat or omit speaker labels. Preserve the spoken text
+    # and assign alternating hosts consistently for playback.
+    for index, line in enumerate(dialogue):
+        line["speaker"] = "HOST_A" if index % 2 == 0 else "HOST_B"
     return {
         "title": parsed["title"].strip()[:160],
         "description": str(parsed.get("description") or "").strip(),
-        "estimated_duration_minutes": max(1, int(parsed.get("estimated_duration_minutes") or 1)),
+        "estimated_duration_minutes": _podcast_minutes(parsed.get("estimated_duration_minutes")),
         "chapters": chapters,
         "dialogue": dialogue,
         "takeaways": [str(item).strip() for item in parsed.get("takeaways", []) if str(item).strip()][:12]
             if isinstance(parsed.get("takeaways"), list) else [],
     }
+
+
+def _podcast_minutes(value):
+    try:
+        return max(1, min(120, int(value)))
+    except (TypeError, ValueError, OverflowError):
+        return 1
 
 
 def _schedule_date(value) -> str:

@@ -841,6 +841,25 @@ third-party components commercially.
 
 ------------------------------------------------------------------------
 
+## Document visuals and podcast playback
+
+PDF pages with embedded images or vector drawings are rendered and sent to the
+configured Groq vision model for transcription. This includes scanned pages,
+charts and flowcharts. Image uploads and embedded Office images are also
+supported in Podcast Mode. Native PowerPoint connector relationships are
+extracted when the shapes are linked. Visual descriptions can be imperfect,
+especially for small labels or complex diagrams.
+
+Set `GROQ_API_KEY` and `GROQ_VISION_MODEL` to a vision-capable model available
+to your account. `DOCUMENT_VISION_ENABLED=false` disables PDF visual analysis;
+`DOCUMENT_VISION_MAX_PAGES` limits the page number processed visually (default
+50). Visual analysis sends page images to Groq and may incur provider charges.
+
+Podcast scripts use Groq. MP3 synthesis separately uses Microsoft Edge Speech.
+If speech synthesis fails or exceeds `PODCAST_AUDIO_TIMEOUT_SECONDS` (default
+120), the transcript remains available with browser speech playback where
+supported. Restart the backend after changing environment settings.
+
 ## Contributing
 
 Contributions and suggestions are welcome.
