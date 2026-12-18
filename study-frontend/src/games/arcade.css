@@ -1,0 +1,54 @@
+.arcade [data-game="answer-rush"], .arcade[data-game="answer-rush"] { --accent:#ffa18b; --wash:var(--cc-peach) }
+[data-game="trivia-blast"] { --accent:var(--cc-yellow); --wash:#fff2bf }
+[data-game="sequence-sprint"] { --accent:#433867; --wash:var(--cc-lavender) }
+[data-game="logic-duel"] { --accent:#92dec5; --wash:var(--cc-mint) }
+[data-game="digital-escape"] { --accent:#8475b9; --wash:#eee9ff }
+[data-game="matching-pairs"] { --accent:#ffbada; --wash:#ffedf6 }
+[data-game="categorization-sort"] { --accent:#9ed9ff; --wash:#e4f5ff }
+.arcade { --edge:2px solid var(--cc-ink); --lift:0 4px var(--cc-ink); color:var(--cc-ink); overflow-wrap:anywhere; container-type:inline-size }
+.arcade :is(h1,h2,h3,p,dl) { margin:0; color:inherit }
+.arcade :is(h1,h2,h3) { font-family:var(--cc-font-heading); font-weight:800; line-height:1.07; letter-spacing:-.035em }
+.ac-banner,.ac-grid footer,.ac-row,.arcade .game-actions { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.ac-banner { margin:0 0 22px; padding:0 4%; border:var(--edge); border-radius:26px; background:var(--cc-lavender); box-shadow:var(--cc-offset) }
+.ac-banner h1 { font-size:clamp(28px,6cqi,64px) }
+.ac-banner em { font-style:normal; color:var(--cc-purple) }
+.ac-label { font-size:12px; font-weight:800; letter-spacing:.1em; text-transform:uppercase }
+.ac-player { display:inline-grid; position:relative; flex:none }
+.ac-player svg+svg { position:absolute; inset:0; width:100% }
+.ac-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:20px }
+.ac-grid article,.arcade .ac-panel,.arcade .game-results,.arcade .game-intro { background:var(--cc-paper); border:var(--edge); border-radius:var(--cc-radius); box-shadow:var(--cc-offset); overflow:hidden }
+.ac-grid article,.ac-grid article>div { display:flex; flex-direction:column }
+.ac-grid article>div { padding:16px; flex:1; gap:6px }
+.ac-grid h2 { font-size:24px }
+.ac-grid p { color:var(--cc-muted); font-size:15px; line-height:1.4 }
+.ac-grid footer { margin-top:auto; padding-top:10px }
+.ac-art { width:100%; display:block; height:140px; background:var(--accent) }
+.ac-grid .ac-art { border-bottom:var(--edge) }
+[data-game="sequence-sprint"] .ac-art>path:first-child { stroke:white }
+.arcade button,.arcade select,.arcade input { font:inherit; color:var(--cc-ink); min-height:44px; border:var(--edge); border-radius:12px; background:var(--cc-paper); padding:9px 16px; max-width:100% }
+.arcade button { cursor:pointer; font-weight:800; box-shadow:0 3px var(--cc-ink); transition:transform .15s,box-shadow .15s }
+.arcade .ac-grid button,.arcade .ac-primary,.arcade .focus-start { background:var(--cc-purple); color:white; padding-inline:24px }
+.arcade button:enabled:hover { transform:translateY(-2px); box-shadow:0 5px var(--cc-ink) }
+.arcade button:enabled:active { transform:translateY(3px); box-shadow:none }
+.arcade :focus-visible { outline:3px solid #4323bf; outline-offset:3px; box-shadow:0 0 0 7px white }
+.arcade button:disabled { cursor:default }
+.arcade .ac-back { border:0; background:none; box-shadow:none; padding:0; color:var(--cc-purple); margin-bottom:8px }
+.arcade .ac-back:enabled:hover { box-shadow:none; text-decoration:underline }
+.arcade[data-game]:not([data-game="game-zone"]) { max-width:920px; margin:auto }
+.arcade .ac-panel,.arcade .game-results,.arcade .game-intro { padding:clamp(14px,4cqi,36px); background:var(--wash); text-align:center }
+.arcade .game-actions { justify-content:center; flex-wrap:wrap; margin-top:20px }
+.arcade .game-results { display:grid; justify-items:center; gap:12px }
+.arcade .game-results h2,.arcade .ac-panel h1 { font-size:clamp(26px,5cqi,44px) }
+.arcade .game-results-score { font:800 28px var(--cc-font-heading) }
+.arcade .game-results-score span { font-size:54px }
+.arcade .game-stats { display:flex; gap:16px; justify-content:center; flex-wrap:wrap }
+.arcade .game-stats dd { margin:0; font-weight:800 }
+@container (max-width:480px) {
+  .ac-banner { padding-block:12px }
+  .ac-banner .ac-player { width:86px }
+  .ac-player svg { max-width:100%; height:auto }
+}
+@media (prefers-reduced-motion:reduce) {
+  .arcade *, .arcade *::before, .arcade *::after { animation:none!important; transition:none!important }
+  .arcade button:enabled:is(:hover,:active) { transform:none }
+}

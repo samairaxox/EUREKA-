@@ -1,3 +1,4 @@
+import { Player } from './ArcadeArt';
 import CuriosityIllustration from '../components/CuriosityIllustration';
 import { Link } from 'react-router-dom';
 
@@ -30,7 +31,7 @@ export function GameIntro({ title, art, artAlt, description, instructions, scori
 export function GameResults({ title, score, best, newBest, stats, onReplay, onExit }) {
   return (
     <section className="game-results" aria-labelledby="game-results-title" role="status">
-      <p className="eyebrow">Game over</p>
+      <Player size={94}/>
       <h2 id="game-results-title" className="game-results-title">{title}</h2>
       <p className="game-results-score"><span>{score}</span> points</p>
       <p className="game-best">
@@ -53,3 +54,4 @@ export function GameResults({ title, score, best, newBest, stats, onReplay, onEx
 export function ReturnLink({ to, children }) {
   return <Link to={to} className="focus-link">{children}</Link>;
 }
+

@@ -100,7 +100,12 @@ export default function DashboardPage() {
     <ClubShell page={currentPage} onOpen={choose} onSignOut={onSignOut}>
       {entering && <GameEntry gameName={GAME_MODES.find(mode => mode.id === entering)?.name || 'game'}
         onDone={() => { const id = entering; setEntering(null); open(id); }} />}
-      {currentPage === 'home' ? <ModeComponent onOpenGame={choose} /> : studyWorkspace ? <>
+      {currentPage === 'home' ? <ModeComponent onOpenGame={choose} /> : sectionOf(currentPage) === 'games' ? (
+        <div key={currentPage} className="arcade" data-game={currentPage}>
+          {isGame(currentPage) && <button className="ac-back" onClick={() => choose(GAME_ZONE_MODE.id)}>← Curiosity Arcade</button>}
+          <ModeComponent onOpenGame={choose} onExit={() => choose(GAME_ZONE_MODE.id)} />
+        </div>
+      ) : studyWorkspace ? <>
         <button type="button" className="cc-text-button sw-back" onClick={() => choose('study-tools')}>← All study tools</button>
         <ModeComponent />
       </> : <>
@@ -116,3 +121,4 @@ export default function DashboardPage() {
     </ClubShell>
   );
 }
+
