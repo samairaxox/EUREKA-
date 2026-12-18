@@ -39,7 +39,7 @@ const GAME_MODES = [
   { id: 'sequence-sprint', name: 'Sequence Sprint', Component: SequenceSprint },
   { id: 'logic-duel', name: 'Logic Duel', Component: LogicDuel },
   { id: 'digital-escape', name: 'Digital Escape Rooms', Component: DigitalEscape },
-  { id: 'matching-pairs', name: 'Matching Pairs & Memory Grids', Component: MatchingPairs },
+  { id: 'matching-pairs', name: 'Matching Pairs', Component: MatchingPairs },
   { id: 'categorization-sort', name: 'Categorization Sorting', Component: CategorizationSort },
 ];
 const GAME_ZONE_MODE = { id: 'game-zone', name: 'Game Zone', Component: GameZoneHub };
@@ -73,6 +73,10 @@ export default function DashboardPage() {
     else if (MODES.some(m => m.id === requested)) setCurrentPage(requested);
   }, [requested]);
 
+  useEffect(() => {
+    if (sectionOf(currentPage) === 'games') window.scrollTo?.(0, 0);
+  }, [currentPage]);
+
   const open = id => {
     setCurrentPage(id);
     if (id === 'home') {
@@ -100,7 +104,12 @@ export default function DashboardPage() {
     <ClubShell page={currentPage} onOpen={choose} onSignOut={onSignOut}>
       {entering && <GameEntry gameName={GAME_MODES.find(mode => mode.id === entering)?.name || 'game'}
         onDone={() => { const id = entering; setEntering(null); open(id); }} />}
-      {currentPage === 'home' ? <ModeComponent onOpenGame={choose} /> : studyWorkspace ? <>
+      {currentPage === 'home' ? <ModeComponent onOpenGame={choose} /> : sectionOf(currentPage) === 'games' ? (
+        <div key={currentPage} className="arcade" data-game={currentPage}>
+          {isGame(currentPage) && <button className="ac-back" onClick={() => choose(GAME_ZONE_MODE.id)}>← Curiosity Arcade</button>}
+          <ModeComponent onOpenGame={choose} onExit={() => choose(GAME_ZONE_MODE.id)} />
+        </div>
+      ) : studyWorkspace ? <>
         <button type="button" className="cc-text-button sw-back" onClick={() => choose('study-tools')}>← All study tools</button>
         <ModeComponent />
       </> : <>

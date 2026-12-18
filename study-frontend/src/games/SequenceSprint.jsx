@@ -3,7 +3,6 @@ import { GameIntro, GameResults } from './GameShell';
 import { TILES, LIVES, buildSequence, sequenceLength, tapPoints, roundBonus, inputTimeMs, checkTap } from './sequenceEngine';
 import { readBest, saveBest } from './highScores';
 import { usePrefersReducedMotion } from '../lib/motion';
-import artUrl from '../assets/games.png';
 
 const GAME_ID = 'sequence-sprint';
 
@@ -107,6 +106,7 @@ export default function SequenceSprint({ onExit }) {
   useEffect(() => {
     if (state.phase !== 'input') return undefined;
     const onKey = event => {
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
       const tile = TILES.find(t => t.key === event.key);
       if (tile) dispatch({ type: 'tap', tileId: tile.id });
     };
@@ -120,8 +120,7 @@ export default function SequenceSprint({ onExit }) {
     return (
       <GameIntro
         title="Sequence Sprint"
-        art={artUrl}
-        artAlt="Colourful game tiles, used for Sequence Sprint"
+        id={GAME_ID}
         description="Watch the tiles light up, then repeat the sequence before time runs out. Each round is one tile longer."
         instructions={[
           'Watch the sequence of tiles. Each tile lights up in turn.',
@@ -130,7 +129,7 @@ export default function SequenceSprint({ onExit }) {
           `You have ${LIVES} lives. A wrong tap or a timeout costs one life, and the same sequence plays again.`,
         ]}
         scoring={[
-          '10 points per correct tap. Every three correct taps in a row doubles that tap value.',
+          '10 points per correct tap. Every third correct tap in a row adds 10 points to the tap value.',
           'Finishing a round earns a bonus that grows with each round.',
           'A wrong tap resets your combo.',
         ]}
@@ -161,27 +160,27 @@ export default function SequenceSprint({ onExit }) {
   }
 
   const statusText = {
-    showing: `Watch the sequence… (${Math.min(state.step + 1, state.seq.length)} of ${state.seq.length})`,
-    input: `Your turn: ${state.inputIdx} of ${state.seq.length} repeated`,
+    showing: `${state.lit ? 'Watch · ' + TILES[state.seq[state.step]].shape : 'Remember the order'} (${Math.min(state.step + 1, state.seq.length)} of ${state.seq.length})`,
+    input: `Repeat: ${state.inputIdx} of ${state.seq.length} repeated`,
     between: `Round ${state.round} complete!`,
   }[state.phase];
 
   const litTile = state.phase === 'showing' && state.lit ? state.seq[state.step] : null;
 
   return (
-    <section className="sprint" aria-labelledby="sprint-title">
-      <div className="sprint-hud" aria-live="polite">
+    <section className="ac-panel ac-sprint" aria-labelledby="pulse-title">
+      <div className="pulse-hud" aria-live="polite">
         <span>Round {state.round}</span>
         <span>Score {state.score}</span>
         <span>Combo ×{1 + Math.floor(state.combo / 3)}</span>
         <span aria-label={`${state.lives} lives left`}>{'♥'.repeat(state.lives)}</span>
       </div>
-      <h2 id="sprint-title" className="sprint-title">Sequence Sprint</h2>
-      <p className="sprint-status" role="status">{statusText}</p>
+      <h2 id="pulse-title" className="pulse-title">Sequence Sprint</h2>
+      <p className="pulse-status" role="status">{statusText}</p>
       {state.phase === 'input' && !reduced && (
-        <div className="sprint-timer" key={`${state.round}-${state.lives}`} style={{ animationDuration: `${inputTimeMs(state.seq.length)}ms` }} aria-hidden="true" />
+        <div className="pulse-timer" key={`${state.round}-${state.lives}`} style={{ animationDuration: `${inputTimeMs(state.seq.length)}ms` }} aria-hidden="true" />
       )}
-      <div className="sprint-grid">
+      <div className="pulse-grid">
         {TILES.map(tile => {
           const lit = litTile === tile.id;
           const interactive = state.phase === 'input';
@@ -189,20 +188,20 @@ export default function SequenceSprint({ onExit }) {
             <button
               key={tile.id}
               type="button"
-              className={`sprint-tile${lit ? ' is-lit' : ''}${interactive ? '' : ' is-idle'}`}
-              style={{ '--tile': tile.color }}
-              aria-label={`${tile.name}, key ${tile.key}`}
-              aria-disabled={!interactive}
+              className={`pulse-tile${lit ? ' is-lit' : ''}${interactive ? '' : ' is-idle'}`}
+
+              aria-label={`${tile.shape}, key ${tile.key}`}
+              disabled={!interactive}
               onClick={() => interactive && dispatch({ type: 'tap', tileId: tile.id })}
             >
               <ShapeIcon shape={tile.shape} />
-              <span className="sprint-tile-label">{tile.label}</span>
-              <span className="sprint-tile-key" aria-hidden="true">{tile.key}</span>
+              <span className="pulse-tile-label">{tile.label}</span>
+              <span className="pulse-tile-key" aria-hidden="true">{tile.key}</span>
             </button>
           );
         })}
       </div>
-      {state.lastWrong && state.phase === 'showing' && <p className="sprint-note" role="alert">Wrong. You lost a life. Watch the sequence again.</p>}
+      {state.lastWrong && state.phase === 'showing' && <p className="pulse-note" role="alert">You lost a life. Watch the sequence again.</p>}
       <button type="button" className="ghost-btn small" onClick={onExit}>Leave game</button>
     </section>
   );

@@ -1,43 +1,33 @@
-import { useState } from 'react';
-import answerRushArt from '../assets/answer-rush.png';
-import triviaArt from '../assets/trivia.png';
-import gamesArt from '../assets/games.png';
-import quizArt from '../assets/quiz.jpg';
+import { getDailyTriviaStatus } from '../TriviaBlast';
 import { readBest } from './highScores';
+import ArcadeArt, { Player } from './ArcadeArt';
+import './arcade.css';
 
-const GAMES = [
-  { id: 'answer-rush', name: 'Answer Rush', blurb: 'Quick questions with a points score.', art: answerRushArt, scored: false },
-  { id: 'trivia-blast', name: 'Trivia Blast', blurb: 'Five questions a day.', art: triviaArt, scored: false },
-  { id: 'sequence-sprint', name: 'Sequence Sprint', blurb: 'Watch the tiles, then repeat the sequence.', art: gamesArt, scored: true },
-  { id: 'logic-duel', name: 'Logic Duel', blurb: 'Timed reasoning questions that get harder.', art: quizArt, scored: true },
-  { id: 'digital-escape', name: 'Digital Escape Rooms', blurb: 'Solve a chain of clues to escape three academic rooms.', art: gamesArt, scored: true },
-  { id: 'matching-pairs', name: 'Matching Pairs & Memory Grids', blurb: 'Match study terms to their definitions from memory.', art: triviaArt, scored: true },
-  { id: 'categorization-sort', name: 'Categorization Sorting', blurb: 'Sort concepts into the right topic categories.', art: quizArt, scored: true },
+const games = [
+  ['answer-rush','Answer Rush','10 questions','Catch the right bubble before it hits the floor.'],
+  ['trivia-blast','Trivia Blast','Daily · 5 questions','Beat the buzzer in today’s trivia show.'],
+  ['sequence-sprint','Sequence Sprint','Memory · 3 lives','Watch the tiles light up, then replay the pattern.'],
+  ['logic-duel','Logic Duel','Easy to hard','Race the clock through ten reasoning puzzles.'],
+  ['digital-escape','Digital Escape Rooms','3 rooms','Follow the clues and unlock the archive.'],
+  ['matching-pairs','Matching Pairs','6 pairs','Flip cards to match terms with their definitions.'],
+  ['categorization-sort','Categorization Sorting','Drag or tap','Find the right category for each concept.'],
 ];
 
-/** Game Zone front page. Opening a game still goes through the existing Radar entry. */
 export default function GameZoneHub({ onOpenGame }) {
-  const [bests] = useState(() => Object.fromEntries(GAMES.filter(g => g.scored).map(g => [g.id, readBest(g.id)])));
-  return (
-    <section className="game-hub" aria-labelledby="game-hub-title">
-      <header className="game-hub-head">
-        <p className="eyebrow">Game zone</p>
-        <h2 id="game-hub-title" className="game-hub-title">Pick a game</h2>
-        <p className="panel-desc">Best scores are kept on this device.</p>
-      </header>
-      <div className="game-hub-grid">
-        {GAMES.map(game => (
-          <article key={game.id} className="game-hub-card">
-            <div className="game-hub-art"><img src={game.art} alt="" loading="lazy" /></div>
-            <div className="game-hub-body">
-              <h3>{game.name}</h3>
-              <p>{game.blurb}</p>
-              {game.scored && <p className="game-hub-best">Best on this device: <strong>{bests[game.id] || '—'}</strong></p>}
-              <button type="button" className="submit-btn" onClick={() => onOpenGame?.(game.id)}>Play {game.name}</button>
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
+  const daily = getDailyTriviaStatus();
+  return <section className="arcade">
+    <header className="ac-banner"><div><b className="ac-label">Game zone</b>
+      <h1>Curiosity <em>Arcade</em></h1></div><Player/></header>
+    <div className="ac-grid">{games.map(([id,name,mode,description])=>{
+      const best = readBest(id);
+      const complete = id === 'trivia-blast' && daily.playedToday;
+      return <article key={id} data-game={id}>
+        <ArcadeArt id={id}/>
+        <div><b className="ac-label">{mode}</b><h2>{name}</h2><p>{description}</p>
+        <footer><button aria-label={complete ? 'View Daily Trivia result' : `Play ${name}`} onClick={()=>onOpenGame(id)}>{complete ? 'View result' : 'Play ▶'}</button>
+          {complete && <small>Today {daily.todayScore} / 5</small>}
+          {best > 0 && <small>Device best <strong>{best}</strong></small>}</footer></div>
+      </article>;
+    })}</div>
+  </section>;
 }

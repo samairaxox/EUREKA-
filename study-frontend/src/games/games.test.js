@@ -97,10 +97,10 @@ describe('game screens', () => {
     jest.useRealTimers();
   });
 
-  test('the Game Zone hub lists all four games and sends the chosen one onward', () => {
+  test('the Game Zone hub lists all seven games and sends the chosen one onward', () => {
     const opened = jest.fn();
     renderIn(<GameZoneHub onOpenGame={opened} />);
-    ['Answer Rush', 'Trivia Blast', 'Sequence Sprint', 'Logic Duel'].forEach(name => {
+    ['Answer Rush', 'Trivia Blast', 'Sequence Sprint', 'Logic Duel', 'Digital Escape Rooms', 'Matching Pairs', 'Categorization Sorting'].forEach(name => {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole('button', { name: 'Play Logic Duel' }));

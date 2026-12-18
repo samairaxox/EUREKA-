@@ -1,9 +1,14 @@
-import GameLoadingGrid from "./components/GameLoadingGrid";
-import { useEffect, useState } from "react";
+import ArcadeArt, { Player } from './games/ArcadeArt';
+import { StudyError } from './components/StudyWorkspace';
+import { useEffect, useRef, useState } from "react";
 import { api } from './api/client';
 import "./AnswerRush.css";
 
 const FEEDBACK_TIME = 420;
+
+function fallMs(round, lane) {
+  return 1000 * Math.max(2.2, (6.4 - round * .42) * [1.08, .94, 1.16, 1][lane]);
+}
 
 export default function AnswerRush() {
   const [topic, setTopic] = useState("");
@@ -19,17 +24,43 @@ export default function AnswerRush() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const locked = useRef(false);
+  const request = useRef(null);
+  useEffect(() => () => request.current?.abort(), []);
+  const [remaining, setRemaining] = useState(0);
+  const currentQuestion = questions[questionIndex];
+
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    locked.current = false;
+    const lane = currentQuestion.options.indexOf(currentQuestion.answer);
+    const duration = fallMs(questionIndex, lane) + lane * 65;
+    const end = Date.now() + duration;
+    const tick = () => setRemaining(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+    tick();
+    const clock = setInterval(tick, 100);
+    const timeout = setTimeout(() => {
+      if (locked.current) return;
+      locked.current = true;
+      setGameOverReason('ground');
+      setPhase('ground-hit-feedback');
+    }, duration);
+    return () => { clearInterval(clock); clearTimeout(timeout); };
+  }, [phase, questionIndex, currentQuestion]);
+
   const startGame = async () => {
-    if (!topic.trim() || loading) return;
+    if (!topic.trim() || loading || request.current) return;
+    request.current = new AbortController();
     setLoading(true);
     setError("");
     try {
       const response = await api.post(`/quiz`, {
         topic: topic.trim(),
         num_questions: 10,
-      });
+      }, { signal: request.current.signal });
       const generatedQuestions = response.data?.questions;
-      if (!Array.isArray(generatedQuestions) || generatedQuestions.length === 0) {
+      if (!Array.isArray(generatedQuestions) || !generatedQuestions.length || generatedQuestions.slice(0, 10).some(q =>
+        !q?.question || !Array.isArray(q.options) || q.options.length !== 4 || !q.options.includes(q.answer))) {
         throw new Error("The backend returned no questions. Try another topic.");
       }
       setQuestions(generatedQuestions.slice(0, 10));
@@ -42,10 +73,9 @@ export default function AnswerRush() {
       setGameOverReason("");
       setPhase("playing");
     } catch (requestError) {
-      setError(requestError.message === "The backend returned no questions. Try another topic."
-        ? requestError.message
-        : "Could not reach the backend. Make sure uvicorn is running on port 8000.");
+      setError("Couldn’t load a playable set. Try again or change the topic.");
     } finally {
+      request.current = null;
       setLoading(false);
     }
   };
@@ -65,7 +95,8 @@ export default function AnswerRush() {
   }, [phase, questionIndex, questions.length]);
 
   const answerQuestion = (option, optionIndex) => {
-    if (phase !== "playing") return;
+    if (phase !== "playing" || locked.current) return;
+    locked.current = true;
     const currentQuestion = questions[questionIndex];
     const correct = option === currentQuestion.answer;
     setSelectedAnswer(optionIndex);
@@ -82,13 +113,6 @@ export default function AnswerRush() {
     }
   };
 
-  const bubbleHitGround = (event, isCorrectBubble) => {
-    if (!isCorrectBubble) return;
-    if (event.target !== event.currentTarget || event.animationName !== "bubble-fall" || phase !== "playing") return;
-    setGameOverReason("ground");
-    setPhase("ground-hit-feedback");
-  };
-
   const changeTopic = () => {
     setPhase("setup");
     setQuestions([]);
@@ -97,28 +121,25 @@ export default function AnswerRush() {
     setGameOverReason("");
   };
 
-  const currentQuestion = questions[questionIndex];
-
   if (phase === "setup") {
     return (
-      <section className="answer-rush" aria-label="Answer Rush setup">
-        <div className="answer-rush-kicker"><span>⚡</span> QUICK THINKING · QUICK POINTS</div>
-        <h2 className="answer-rush-title">Answer Rush</h2>
+      <section className="ac-panel rush-start">
+        <ArcadeArt id="answer-rush"/>
+        <h1>Answer Rush</h1>
         <p className="answer-rush-copy">Ten questions. Four answers. Keep the right bubbles off the ground and your streak alive.</p>
         <div className="field answer-rush-topic-field">
           <label className="field-label" htmlFor="answer-rush-topic">Choose a topic</label>
           <input
             id="answer-rush-topic"
-            type="text"
+            type="text" maxLength={2000} disabled={loading}
             value={topic}
             placeholder="e.g. Cell Biology, World History..."
             onChange={event => setTopic(event.target.value)}
             onKeyDown={event => event.key === "Enter" && startGame()}
           />
         </div>
-        {error && <p className="error-msg" role="alert">{error}</p>}
-        <GameLoadingGrid active={loading} label="Getting your questions…" />
-        <button className="submit-btn answer-rush-start" type="button" onClick={startGame} disabled={loading || !topic.trim()}>
+        <StudyError>{error}</StudyError>
+                <button className="ac-primary" type="button" onClick={startGame} disabled={loading || !topic.trim()}>
           {loading ? <><span className="spin" /> Getting questions...</> : <>Start Game <span aria-hidden="true">→</span></>}
         </button>
       </section>
@@ -127,20 +148,20 @@ export default function AnswerRush() {
 
   if (phase === "game-over") {
     return (
-      <section className="answer-rush answer-rush-results" aria-label="Answer Rush results">
-        <div className="answer-rush-kicker"><span>⚡</span> RUN COMPLETE · {topic}</div>
+      <section className="ac-panel ac-results" aria-label="Answer Rush results">
+        <Player/><div className="ac-label">RUN COMPLETE · {topic}</div>
         <h2 className="answer-rush-title">{gameOverReason === "ground" ? "A bubble hit the ground!" : gameOverReason === "wrong" ? "Wrong bubble!" : "Run complete!"}</h2>
-        {error && <p className="error-msg" role="alert">{error}</p>}
-        <div className="answer-rush-score">{score}<span>PTS</span></div>
+        <StudyError>{error}</StudyError>
+        <div className="ac-results-score"><span>{score}</span> points</div>
         <div className="answer-rush-stats">
           <div className="answer-rush-stat"><strong>{bestStreak}</strong><span>Best streak</span></div>
           <div className="answer-rush-stat"><strong>{questionsAnswered} / {questions.length}</strong><span>Questions answered</span></div>
         </div>
-        <div className="answer-rush-result-actions">
-          <button className="submit-btn" type="button" onClick={startGame} disabled={loading}>
+        <div className="ac-actions">
+          <button className="ac-primary" type="button" onClick={startGame} disabled={loading}>
             {loading ? "Getting questions..." : "Play Again"}
           </button>
-          <button className="fc-nav-btn" type="button" onClick={changeTopic}>Change Topic</button>
+          <button className="ac-secondary" type="button" onClick={changeTopic}>Change Topic</button>
         </div>
       </section>
     );
@@ -149,35 +170,29 @@ export default function AnswerRush() {
   if (!currentQuestion) return null;
 
   return (
-    <section className={`answer-rush answer-rush-game${phase === "correct-feedback" ? " is-correct" : ""}${phase === "wrong-feedback" ? " is-wrong" : ""}${phase === "ground-hit-feedback" ? " is-ground-hit" : ""}`} aria-label="Answer Rush game">
+    <section className={`ac-panel answer-rush-game${phase === "correct-feedback" ? " is-correct" : ""}${phase === "wrong-feedback" ? " is-wrong" : ""}${phase === "ground-hit-feedback" ? " is-ground-hit" : ""}`} aria-label="Answer Rush game">
       <header className="answer-rush-game-header">
         <div>
           <div className="answer-rush-kicker"><span>⚡</span> ANSWER RUSH</div>
-          <div className="answer-rush-topic">{topic}</div>
+
         </div>
         <div className="answer-rush-question-progress">QUESTION <strong>{questionIndex + 1}</strong><span> / {questions.length}</span></div>
         <div className="answer-rush-score-chip"><span>Score</span><strong>{score}</strong></div>
       </header>
       <div key={questionIndex} className="answer-rush-round">
         <h2 className="answer-rush-question">{currentQuestion.question}</h2>
-        <div className="answer-rush-meta"><span>STREAK <strong>{streak}</strong></span><span>Choose before they land</span></div>
+        <div className="answer-rush-meta"><span>STREAK <strong>{streak}</strong></span><strong role="timer">{remaining}s</strong><span role="status">{phase === 'playing' ? 'Catch the answer' : phase === 'correct-feedback' ? '+10 points!' : 'Missed!'}</span></div>
         <div className="answer-rush-bubble-field" aria-label="Falling answer choices">
           {(currentQuestion.options || []).map((option, optionIndex) => {
             const isSelected = optionIndex === selectedAnswer;
             const outcome = phase === "correct-feedback" && isSelected ? " correct" : phase === "wrong-feedback" && isSelected ? " wrong" : phase === "ground-hit-feedback" ? " falling-danger" : "";
-            const baseLeft = [1, 25, 49, 73][optionIndex];
-            const drift = ((questionIndex * 13 + optionIndex * 17) % 19) - 9;
-            const left = Math.max(0, Math.min(74, baseLeft + ((questionIndex * 5 + optionIndex * 3) % 9) - 4));
-            const speedFactor = [1.08, 0.94, 1.16, 1][optionIndex];
-            const fallDuration = Math.max(2.2, (6.4 - questionIndex * 0.42) * speedFactor);
             return (
               <button
                 type="button"
                 className={`answer-rush-option bubble-${String.fromCharCode(97 + optionIndex)}${outcome}`}
                 key={`${questionIndex}-${optionIndex}`}
                 onClick={() => answerQuestion(option, optionIndex)}
-                onAnimationEnd={event => bubbleHitGround(event, option === currentQuestion.answer)}
-                style={{ left: `${left}%`, "--bubble-left": `${left}%`, "--fall-duration": `${fallDuration}s`, "--drift": `${drift}px`, "--wobble-duration": `${1.8 + optionIndex * 0.27}s`, "--bubble-delay": `${optionIndex * 65}ms` }}
+                style={{ animationDuration: fallMs(questionIndex, optionIndex) + 'ms', animationDelay: optionIndex * 65 + 'ms' }}
                 disabled={phase !== "playing"}
               >
                 <span className="answer-rush-bubble-letter">{String.fromCharCode(65 + optionIndex)}</span>

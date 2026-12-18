@@ -1,3 +1,4 @@
+import ArcadeArt, { Player } from './games/ArcadeArt';
 import { useCallback, useEffect, useState } from 'react';
 import { getStreakStats, markTodayAsStudied, toLocalDateString } from './streak';
 import { profileApi } from './api/auth';
@@ -184,63 +185,64 @@ export default function TriviaBlast() {
   };
 
   return (
-    <section className="trivia-blast" aria-label="Daily Trivia">
+    <section className="ac-panel ac-show" aria-label="Daily Trivia">
       {(phase === 'intro' || phase === 'complete') && (
-        <div className="trivia-intro">
-          <div className="trivia-kicker">🧠 YOUR DAILY KNOWLEDGE RITUAL</div>
+        <div className="show-intro">
+          <div className="show-kicker"><ArcadeArt id="trivia-blast"/>Trivia Blast</div>
           <h2>{phase === 'complete' ? 'Come back tomorrow!' : 'Daily Trivia ✨'}</h2>
           {phase === 'complete' ? (
             <>
               <p>You scored <strong>{todayScore} / {DAILY_QUESTION_COUNT}</strong> today. Your daily set is complete—come back tomorrow for five fresh questions.</p>
-              <div className="trivia-daily-stats">
+              <div className="show-daily-stats">
                 <span>🔥 <strong>{currentStreak}</strong> day study streak</span>
                 <span>📅 <strong>{totalDaysPlayed}</strong> days played</span>
               </div>
-              <div className="trivia-daily-finish">See you tomorrow! ✨</div>
+              <div className="show-daily-finish">See you tomorrow! ✨</div>
             </>
           ) : (
             <>
               <p>Play today’s 5 questions! A fresh, date-picked set every day. Ten seconds per question.</p>
-              <button className="submit-btn trivia-start" type="button" onClick={() => { setRound(seededDailyQuestions(toLocalDateString())); setQuestionIndex(0); setScore(0); setSecondsLeft(QUESTION_SECONDS); setFeedback(''); setSelectedOption(null); setPhase('playing'); }}>Play today’s questions <span>→</span></button>
+              <button className="ac-primary" type="button" onClick={() => { setRound(seededDailyQuestions(toLocalDateString())); setQuestionIndex(0); setScore(0); setSecondsLeft(QUESTION_SECONDS); setFeedback(''); setSelectedOption(null); setPhase('playing'); }}>Play today’s questions <span>→</span></button>
             </>
           )}
         </div>
       )}
 
       {(phase === 'playing' || phase === 'feedback') && currentQuestion && (
-        <div className="trivia-game" key={questionIndex}>
-          <header className="trivia-game-header">
-            <div className="trivia-kicker">🧠 DAILY TRIVIA</div>
-            <div className="trivia-stats"><span>QUESTION <strong>{questionIndex + 1}</strong> / {DAILY_QUESTION_COUNT}</span><span>SCORE <strong>{score}</strong></span><span className={`trivia-countdown${secondsLeft <= 3 ? ' urgent' : ''}`}>⏱ {secondsLeft}s</span></div>
+        <div className="show-game" key={questionIndex}>
+          <header className="show-game-header">
+            <div className="show-kicker">TRIVIA BLAST</div>
+            <div className="show-stats"><span>QUESTION <strong>{questionIndex + 1}</strong> / {DAILY_QUESTION_COUNT}</span><span>SCORE <strong>{score}</strong></span><span role="timer" className={`show-countdown${secondsLeft <= 3 ? ' urgent' : ''}`}>⏱ {secondsLeft}s</span></div>
           </header>
-          <div className={`trivia-timer${secondsLeft <= 3 ? ' urgent' : ''}`}>
+          <div className={`show-timer${secondsLeft <= 3 ? ' urgent' : ''}`}>
             <div style={{ transform: `scaleX(${secondsLeft / QUESTION_SECONDS})` }} />
           </div>
-          <h2 className="trivia-question">{currentQuestion.question}</h2>
-          <div className={`trivia-options${currentQuestion.options.length === 2 ? ' true-false' : ''}`}>
+          <h2 className="show-question">{currentQuestion.question}</h2>
+          <div className={`show-options${currentQuestion.options.length === 2 ? ' true-false' : ''}`}>
             {currentQuestion.options.map((option, index) => {
               const isCorrect = option === currentQuestion.answer;
               const isSelectedWrong = selectedOption === option && !isCorrect;
               const resultClass = phase === 'feedback' && isCorrect ? ' correct' : phase === 'feedback' && isSelectedWrong ? ' wrong' : '';
               return (
-                <button key={option} className={`trivia-option${resultClass}`} type="button" onClick={() => chooseOption(option)} disabled={phase !== 'playing'}>
+                <button key={option} className={`show-option${resultClass}`} type="button" onClick={() => chooseOption(option)} disabled={phase !== 'playing'}>
                   <span>{String.fromCharCode(65 + index)}</span>{option}
                 </button>
               );
             })}
           </div>
-          <div className={`trivia-feedback${feedback.startsWith('Brilliant') ? ' positive' : ''}`} aria-live="polite">{feedback || 'Trust your first thought!'}</div>
+          <div className={`show-feedback${feedback.startsWith('Brilliant') ? ' positive' : ''}`} aria-live="polite"><Player size={62} expression={feedback && !feedback.startsWith('Brilliant') ? 'curious' : 'happy'}/>{feedback || 'Trust your first thought!'}</div>
         </div>
       )}
 
       {phase === 'results' && (
-        <div className="trivia-results">
-          <div className="trivia-kicker">TODAY’S DAILY SET · {totalDaysPlayed} {totalDaysPlayed === 1 ? 'DAY' : 'DAYS'} PLAYED</div>
-          <div className="trivia-results-emoji" aria-hidden="true">{score === 5 ? '🏆' : score >= 3 ? '🌟' : '🧠'}</div>
+        <div className="show-results" role="status">
+          <div className="show-kicker">TODAY’S DAILY SET · {totalDaysPlayed} {totalDaysPlayed === 1 ? 'DAY' : 'DAYS'} PLAYED</div>
+          <Player/>
           <h2>{messageForScore(score)}</h2>
-          <div className="trivia-final-score">{score}<span> / {DAILY_QUESTION_COUNT}</span></div>
+          <div className="show-final-score">{score}<span> / {DAILY_QUESTION_COUNT}</span></div>
           <p>{score} out of {DAILY_QUESTION_COUNT} correct · 🔥 {currentStreak} day study streak</p>
-          <div className="trivia-daily-finish">See you tomorrow! ✨</div>
+          <details><summary>Review today’s answers</summary>{round.map(q=><p key={q.question}>{q.question} <strong>{q.answer}.</strong> {q.fact}</p>)}</details>
+          <div className="show-daily-finish">See you tomorrow!</div>
         </div>
       )}
     </section>

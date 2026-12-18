@@ -1,9 +1,9 @@
+import { useQuestionFocus } from '../components/StudyInteraction';
 import { useEffect, useReducer, useState } from 'react';
 import { GameIntro, GameResults } from './GameShell';
 import { buildRun, scoreAnswer, RUN_PLAN } from './logicEngine';
 import { readBest, saveBest } from './highScores';
 import { usePrefersReducedMotion } from '../lib/motion';
-import artUrl from '../assets/trivia.png';
 
 const GAME_ID = 'logic-duel';
 const TICK_MS = 100;
@@ -65,6 +65,7 @@ export default function LogicDuel({ onExit }) {
   const [state, dispatch] = useReducer(reducer, initial);
   const [best, setBest] = useState(() => readBest(GAME_ID));
   const [newBest, setNewBest] = useState(false);
+  const heading = useQuestionFocus(state.index, state.phase === 'question');
   const total = state.run.length;
   const current = state.run[state.index];
 
@@ -100,6 +101,7 @@ export default function LogicDuel({ onExit }) {
   useEffect(() => {
     if (state.phase !== 'question' || !current) return undefined;
     const onKey = event => {
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
       const n = Number(event.key);
       if (n >= 1 && n <= current.options.length) dispatch({ type: 'answer', choice: n - 1 });
     };
@@ -112,8 +114,7 @@ export default function LogicDuel({ onExit }) {
     return (
       <GameIntro
         title="Logic Duel"
-        art={artUrl}
-        artAlt="Quiz card illustration, used for Logic Duel"
+        id={GAME_ID}
         description="Ten short reasoning and pattern questions. The clock is running on every question, and the questions get harder as you go."
         instructions={[
           `Each run has ${RUN_PLAN.reduce((sum, t) => sum + t.count, 0)} questions: ${plan}.`,
@@ -156,41 +157,47 @@ export default function LogicDuel({ onExit }) {
   const locked = state.phase !== 'question';
 
   return (
-    <section className="duel" aria-labelledby="duel-title">
-      <div className="duel-hud" aria-live="polite">
+    <section className="ac-panel ac-duel" aria-labelledby="puzzle-title">
+      <div className="puzzle-hud" aria-live="polite">
         <span>Question {state.index + 1} of {total}</span>
         <span>Score {state.score}</span>
         <span>Streak {state.streak}</span>
-        <span className={`duel-level duel-level--${current.difficulty}`}>{current.difficulty}</span>
+        <span className={`puzzle-level puzzle-level--${current.difficulty}`}>{current.difficulty}</span>
       </div>
-      <h2 id="duel-title" className="duel-title">Logic Duel</h2>
-      <div className="duel-clock" role="timer" aria-label={`${Math.ceil(state.remaining / 1000)} seconds left`}>
-        <div className="duel-clock-track" aria-hidden="true">
+      <h2 id="puzzle-title" className="puzzle-title">Logic Duel</h2>
+      <div className="puzzle-clock" role="timer" aria-label={`${Math.ceil(state.remaining / 1000)} seconds left`}>
+        <div className="puzzle-clock-track" aria-hidden="true">
           <span style={{ transform: `scaleX(${fraction})`, transition: reduced ? 'none' : `transform ${TICK_MS}ms linear` }} />
         </div>
-        <span className="duel-clock-text">{state.phase === 'question' ? `${Math.ceil(state.remaining / 1000)} s` : ''}</span>
+        <span className="puzzle-clock-text">{state.phase === 'question' ? `${Math.ceil(state.remaining / 1000)} s` : ''}</span>
       </div>
-      <p className="duel-prompt">{current.prompt}</p>
-      <div className="duel-options" role="group" aria-label="Answers">
+      <div className="puzzle-prompt" tabIndex={-1} ref={heading}>
+        {current.prompt.startsWith('What comes next?') ? <>
+          <p>What comes next?</p>
+          <div>{current.prompt.slice(16).split(',').map((term,i) => <b key={i}>{term.trim()}</b>)}</div>
+        </> : current.prompt}
+      </div>
+      <div className="puzzle-options" role="group" aria-label="Answers">
         {current.options.map((option, i) => {
           const feedback = !locked ? '' : i === current.answer ? 'is-right' : i === state.chosen ? 'is-wrong' : '';
           return (
             <button
               key={option}
               type="button"
-              className={`duel-option ${feedback}`}
+              className={`puzzle-option ${feedback}`}
               disabled={locked}
               onClick={() => dispatch({ type: 'answer', choice: i })}
             >
-              <span className="duel-option-key" aria-hidden="true">{i + 1}</span>
+              <span className="puzzle-option-key" aria-hidden="true">{i + 1}</span>
               <span>{option}</span>
             </button>
           );
         })}
       </div>
       {locked && (
-        <p className="duel-feedback" role="status">
+        <p className="puzzle-feedback" role="status">
           {state.lastCorrect ? `Correct! +${state.lastDelta}` : state.chosen === -1 ? 'Time is up.' : 'Not quite.'}
+          {!state.lastCorrect && <span> Answer · {current.options[current.answer]}</span>}
         </p>
       )}
       <button type="button" className="ghost-btn small" onClick={onExit}>Leave game</button>
