@@ -27,7 +27,7 @@ export default function ClubShell({ page, onOpen, children, onSignOut }) {
   const active = id => page === id || (id === 'study-tools' && ['summarizer','quiz','flashcards','practice-test','rag','podcast'].includes(page)) || (id === 'game-zone' && ['answer-rush','trivia-blast','sequence-sprint','logic-duel','digital-escape','matching-pairs','categorization-sort'].includes(page));
   const item = ([id, label]) => {
     const content = <><span className="cc-nav-icon" aria-hidden="true"><ClubIcon name={id}/></span><span>{label}</span></>;
-    if (id === 'focus' || id === 'profile') return <Link key={id} className="cc-nav-item" to={'/'+id} onClick={() => setMore(false)}>{content}</Link>;
+    if (id === 'focus' || id === 'profile') return <Link aria-current={active(id) ? 'page' : undefined} key={id} className={'cc-nav-item'+(active(id) ? ' is-active' : '')} to={'/'+id} onClick={() => setMore(false)}>{content}</Link>;
     return <button key={id} type="button" className={'cc-nav-item'+(active(id) ? ' is-active' : '')}
       aria-current={active(id) ? 'page' : undefined} onClick={() => { setMore(false); onOpen(id); }}>{content}</button>;
   };

@@ -52,7 +52,7 @@ const HOME_MODE = { id: 'home', name: 'Overview', Component: DashboardHome };
 const MODES = [HOME_MODE, STUDY_TOOLS_MODE, GAME_ZONE_MODE, ...STUDY_MODES, ...GAME_MODES, STREAK_MODE, WORKSPACE_MODE];
 
 export default function DashboardPage() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const requested = params.get('tool');
@@ -104,7 +104,7 @@ export default function DashboardPage() {
     <ClubShell page={currentPage} onOpen={choose} onSignOut={onSignOut}>
       {entering && <GameEntry gameName={GAME_MODES.find(mode => mode.id === entering)?.name || 'game'}
         onDone={() => { const id = entering; setEntering(null); open(id); }} />}
-      {currentPage === 'home' ? <ModeComponent onOpenGame={choose} /> : sectionOf(currentPage) === 'games' ? (
+      {currentPage === 'home' ? <ModeComponent key={user?.id} onOpenGame={choose} /> : currentPage === 'workspace' ? <Workspace/> : sectionOf(currentPage) === 'games' ? (
         <div key={currentPage} className="arcade" data-game={currentPage}>
           {isGame(currentPage) && <button className="ac-back" onClick={() => choose(GAME_ZONE_MODE.id)}>← Curiosity Arcade</button>}
           <ModeComponent onOpenGame={choose} onExit={() => choose(GAME_ZONE_MODE.id)} />
