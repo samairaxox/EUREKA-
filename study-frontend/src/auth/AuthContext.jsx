@@ -86,7 +86,7 @@ export function AuthProvider({ children }) {
     clearSession();
   }, [clearSession]);
 
-  const updateUser = useCallback(patch => setUser(current => (current ? { ...current, ...patch } : current)), []);
+  const updateUser = useCallback(patch => setUser(current => (current && current.id === user?.id ? { ...current, ...patch } : current)), [user?.id]);
 
   const value = useMemo(
     () => ({ status, user, login, register, googleSignIn, logout, updateUser, localGuest }),

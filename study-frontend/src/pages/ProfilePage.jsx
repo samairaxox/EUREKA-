@@ -4,7 +4,10 @@ import { profileApi } from '../api/auth';
 import { errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { useProgress } from '../progress/ProgressContext';
-import CircularProgress from '../components/CircularProgress';
+import ClubShell from '../components/ClubShell';
+import Euki from '../components/Euki';
+import { readBest } from '../games/highScores';
+import '../workspace/desk.css';
 import StudyDaysChart from '../components/StudyDaysChart';
 import StreakTracker from '../StreakTracker';
 
@@ -30,11 +33,20 @@ function hoursAndMinutes(total = 0) {
   return `${hours} h ${minutes} min`;
 }
 
-export default function ProfilePage() {
-  const { user, updateUser, logout } = useAuth();
-  const { progress, refresh, error } = useProgress();
-  const navigate = useNavigate();
+const games = [['sequence-sprint','Sequence Sprint'],['logic-duel','Logic Duel'],['digital-escape','Digital Escape Rooms'],['matching-pairs','Matching Pairs'],['categorization-sort','Categorization Sorting']];
 
+export default function ProfilePage() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const signOut = async () => { await logout(); navigate('/', { replace:true }); };
+  return <ClubShell page="profile" onSignOut={signOut} onOpen={id => navigate(id === 'home' ? '/app' : '/app?tool=' + id)}>
+    <Profile key={user.id} signOut={signOut}/>
+  </ClubShell>;
+}
+
+function Profile({ signOut }) {
+  const { user, updateUser } = useAuth();
+  const { progress, refresh, error } = useProgress();
   const [name, setName] = useState(user?.display_name || '');
   const [nameStatus, setNameStatus] = useState('');
   const [goalFocus, setGoalFocus] = useState(25);
@@ -46,11 +58,9 @@ export default function ProfilePage() {
   }, [user?.display_name]);
 
   useEffect(() => {
-    if (!progress) return;
-
-    setGoalFocus(progress.goal.default_focus_minutes);
-    setGoalTarget(progress.goal.daily_session_target);
-  }, [progress]);
+    if (progress?.goal.default_focus_minutes) setGoalFocus(progress.goal.default_focus_minutes);
+    if (progress?.goal.daily_session_target) setGoalTarget(progress.goal.daily_session_target);
+  }, [progress?.goal.default_focus_minutes, progress?.goal.daily_session_target]);
 
   const saveName = async (event) => {
     event.preventDefault();
@@ -82,412 +92,91 @@ export default function ProfilePage() {
     }
   };
 
-  const onSignOut = async () => {
-    await logout();
-    navigate('/', { replace: true });
-  };
+  if (!progress) return <div className="desk">
+    {error ? <p role="alert">{error} <button onClick={refresh}>Try again</button></p> :
+      <p role="status">Gathering your study progress…</p>}
+  </div>;
 
-  if (!progress) {
-    return (
-      <main className="profile-page profile-loading-page">
-        <Link to="/app" className="profile-back-link">
-          ← Study space
-        </Link>
-
-        {error ? (
-          <p className="progress-error" role="alert">
-            {error}
-          </p>
-        ) : (
-          <p className="progress-loading" role="status">
-            Gathering your study progress…
-          </p>
-        )}
-      </main>
-    );
-  }
-
-  const {
-    goal,
-    totals,
-    recent_activity: recent,
-    recent_quizzes: quizzes,
-  } = progress;
-
-  const quizAverage = totals.quiz_average_percent;
-  const providers = [
-    user?.has_password ? 'Password' : null,
-    user?.providers?.includes('google') ? 'Google' : null,
-  ].filter(Boolean);
-
-  const stats = [
-    {
-      label: 'Current streak',
-      value: progress.streak.current,
-      suffix: progress.streak.current === 1 ? 'day in a row' : 'days in a row',
-      mark: '01',
-    },
-    {
-      label: 'Longest streak',
-      value: progress.streak.longest,
-      suffix: progress.streak.longest === 1 ? 'day at best' : 'days at best',
-      mark: '02',
-    },
-    {
-      label: 'Focus sessions',
-      value: totals.focus_sessions,
-      suffix: hoursAndMinutes(totals.focus_minutes) + ' focused',
-      mark: '03',
-    },
-    {
-      label: 'Quizzes taken',
-      value: totals.quizzes,
-      suffix: totals.quizzes === 1 ? 'result recorded' : 'results recorded',
-      mark: '04',
-    },
-    {
-      label: 'Quiz average',
-      value: quizAverage === null ? '—' : `${quizAverage}%`,
-      suffix: quizAverage === null ? 'Take your first quiz' : 'overall accuracy',
-      mark: '05',
-    },
-    {
-      label: 'Sessions today',
-      value: goal.today_sessions,
-      suffix: `of ${goal.daily_session_target} daily ${
-        goal.daily_session_target === 1 ? 'session' : 'sessions'
-      }`,
-      mark: '06',
-    },
-  ];
-
-  return (
-    <main className="profile-page">
-      <header className="profile-header">
-        <div className="profile-header-top">
-          <Link to="/app" className="profile-back-link">
-            <span aria-hidden="true">←</span>
-            Study space
-          </Link>
-
-          <button
-            type="button"
-            className="profile-signout"
-            onClick={onSignOut}
-          >
-            Sign out
-          </button>
-        </div>
-
-          <div className="profile-hero profile-hero--github">
-          <div className="profile-hero-identity">
-            <div className="profile-avatar" aria-hidden="true">
-              {(user?.display_name || user?.email || 'S')
-                .trim()
-                .charAt(0)
-                .toUpperCase()}
-            </div>
-
-            <div className="profile-identity">
-              <p className="eyebrow">YOUR EUREKA SPACE</p>
-              <h1 className="profile-name">
-                {user?.display_name || 'Your profile'}
-                <span className="profile-name-period">.</span>
-              </h1>
-              <p className="profile-email">{user?.email}</p>
-
-              {providers.length > 0 && (
-                <p className="profile-providers">
-                  <span className="profile-status-dot" aria-hidden="true" />
-                  Signed in with {providers.join(' and ')}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="profile-hero-calendar">
-            <StreakTracker />
-          </div>
-        </div>
-      </header>
-
-      <div className="profile-content">
-        <section
-          className="profile-overview-grid"
-          aria-label="Today's study progress"
-        >
-          <article className="profile-card profile-today-card">
-            <div className="profile-card-heading">
-              <div>
-                <p className="profile-kicker">A LITTLE PROGRESS, DAILY</p>
-                <h2>Today</h2>
-              </div>
-
-              <span className="profile-card-symbol" aria-hidden="true">
-                ✳
-              </span>
-            </div>
-
-            <CircularProgress
-              percent={goal.today_percent}
-              label="of today's target"
-              detail={`${goal.today_sessions} of ${
-                goal.daily_session_target
-              } focus ${
-                goal.daily_session_target === 1 ? 'session' : 'sessions'
-              }`}
-            />
-
-            <Link to="/focus" className="profile-inline-link">
-              Start a focus session <span aria-hidden="true">↗</span>
-            </Link>
-          </article>
-
-          <article className="profile-card profile-stats-panel">
-            <div className="profile-card-heading">
-              <div>
-                <p className="profile-kicker">YOUR JOURNEY SO FAR</p>
-                <h2>Your numbers</h2>
-              </div>
-              <span className="profile-stats-caption">LIVE PROGRESS</span>
-            </div>
-
-            <div className="profile-stat-grid">
-              {stats.map((stat) => (
-                <div className="profile-stat" key={stat.label}>
-                  <span className="profile-stat-mark">{stat.mark}</span>
-                  <p className="profile-stat-label">{stat.label}</p>
-                  <p className="profile-stat-value">{stat.value}</p>
-                  <p className="profile-stat-detail">{stat.suffix}</p>
-                </div>
-              ))}
-            </div>
-          </article>
+  const { goal, totals, recent_activity: recent, recent_quizzes: quizzes } = progress;
+  const providers = [user.has_password && 'Password', user.providers?.includes('google') && 'Google'].filter(Boolean);
+  const bests = games.map(([id,label]) => [label,readBest(id)]).filter(([,score]) => score > 0);
+  const savingName = nameStatus === 'Saving…';
+  const savingGoal = goalStatus === 'Saving…';
+  return <div className="desk desk-profile">
+    <header className="desk-banner">
+      <div><b>Profile &amp; progress</b><h1>{user.display_name || 'Your profile'}</h1></div>
+      <Euki size={100}/>
+    </header>
+    {error && <p role="alert">{error} <button onClick={refresh}>Retry</button></p>}
+    <div className="desk-metrics">
+      <article>
+        <h3>Today’s focus</h3>
+        <strong>{goal.today_sessions} / {goal.daily_session_target} sessions</strong>
+        <progress value={goal.today_percent} max={100} aria-label="Daily focus goal"/>
+        <span>{hoursAndMinutes(goal.today_focus_minutes)} today</span>
+        <Link to="/focus">Start a focus session →</Link>
+      </article>
+      <article>
+        <h3>Lifetime focus</h3>
+        <strong>{hoursAndMinutes(totals.focus_minutes)}</strong>
+        <span>{totals.focus_sessions} completed {totals.focus_sessions === 1 ? 'session' : 'sessions'}</span>
+      </article>
+      <article>
+        <h3>Lifetime quizzes</h3>
+        <strong>{totals.quizzes} completed</strong>
+        <span>{totals.quiz_average_percent == null ? 'Your first score will appear here.' : totals.quiz_average_percent + '% overall accuracy'}</span>
+      </article>
+    </div>
+    <StreakTracker/>
+    <section className="desk-card">
+      <h2>Weekly study days</h2>
+      <StudyDaysChart studyDates={progress.study_dates} today={progress.today.date}/>
+    </section>
+    <div className="desk-duo">
+      <section className="desk-card">
+        <h2>Recent activity</h2>
+        {!recent.length && <p>Your study sessions will appear here. <Link to="/app">Explore your study space</Link></p>}
+        <ol>{recent.map((item,i) => <li key={i}>
+          <div><strong>{KIND_LABELS[item.kind] || 'Study activity'}</strong>{item.detail && <p>{item.detail}</p>}</div>
+          <time dateTime={item.activity_date}>{item.activity_date}</time>
+        </li>)}</ol>
+      </section>
+      <div className="desk-stack">
+        <section className="desk-card"><h2>Latest quiz scores</h2>
+          {!quizzes.length && <p>No quiz results yet.</p>}
+          <ul>{quizzes.map((q,i) => <li key={i}><div><strong>{q.topic}</strong><p>{q.score} of {q.total} correct</p></div>
+            <time dateTime={q.activity_date}>{q.activity_date}</time></li>)}</ul>
         </section>
-
-        <section
-          className="profile-card profile-section-card"
-          aria-labelledby="chart-title"
-        >
-          <div className="profile-section-heading">
-            <div>
-              <p className="profile-kicker">CONSISTENCY OVER INTENSITY</p>
-              <h2 id="chart-title">Your study rhythm</h2>
-              <p className="profile-section-description">
-                A week at a time. Every small step adds up.
-              </p>
-            </div>
-            <span className="profile-section-ornament" aria-hidden="true">
-              〰
-            </span>
-          </div>
-
-          <StudyDaysChart
-            studyDates={progress.study_dates}
-            today={progress.today.date}
-          />
+        <section className="desk-card"><h2>Arcade bests</h2>
+          <p>Saved in this browser and shared across accounts on this device.</p>
+          {bests.length ? <ul>{bests.map(([label,score]) => <li key={label}>{label}<strong>{score} points</strong></li>)}</ul> :
+            <Link to="/app?tool=game-zone">Visit the arcade →</Link>}
         </section>
-        <section className="profile-settings-grid" aria-label="Profile settings">
-          <section
-            className="profile-card profile-settings-card"
-            aria-labelledby="goals-title"
-          >
-            <div className="profile-section-heading">
-              <div>
-                <p className="profile-kicker">MAKE IT WORK FOR YOU</p>
-                <h2 id="goals-title">Your goals</h2>
-              </div>
-              <span className="profile-setting-icon" aria-hidden="true">
-                ◷
-              </span>
-            </div>
-
-            <p className="profile-section-description">
-              Choose a rhythm that feels realistic for you.
-            </p>
-
-            <form onSubmit={saveGoals} className="profile-form">
-              <label className="field-label-block">
-                <span>Default focus length</span>
-                <select
-                  value={goalFocus}
-                  onChange={(event) => setGoalFocus(event.target.value)}
-                >
-                  <option value={25}>25 minutes</option>
-                  <option value={45}>45 minutes</option>
-                  <option value={60}>60 minutes</option>
-                </select>
-              </label>
-
-              <label className="field-label-block">
-                <span>Focus sessions per day</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={goalTarget}
-                  onChange={(event) => setGoalTarget(event.target.value)}
-                  required
-                />
-              </label>
-
-              <button type="submit" className="submit-btn">
-                Save goals <span aria-hidden="true">↗</span>
-              </button>
-
-              {goalStatus && (
-                <p
-                  className={`profile-form-status ${
-                    goalStatus.includes('Could not') ? 'is-error' : 'is-success'
-                  }`}
-                  role="status"
-                >
-                  {goalStatus}
-                </p>
-              )}
-            </form>
-          </section>
-
-          <section
-            className="profile-card profile-settings-card"
-            aria-labelledby="name-title"
-          >
-            <div className="profile-section-heading">
-              <div>
-                <p className="profile-kicker">A SPACE THAT'S YOURS</p>
-                <h2 id="name-title">Personal details</h2>
-              </div>
-              <span className="profile-setting-icon" aria-hidden="true">
-                ✎
-              </span>
-            </div>
-
-            <p className="profile-section-description">
-              Keep your display name up to date.
-            </p>
-
-            <form onSubmit={saveName} className="profile-form">
-              <label className="field-label-block">
-                <span>Display name</span>
-                <input
-                  type="text"
-                  value={name}
-                  maxLength={80}
-                  onChange={(event) => setName(event.target.value)}
-                  autoComplete="name"
-                  required
-                />
-              </label>
-
-              <div className="profile-account-email">
-                <span>Email address</span>
-                <p>{user?.email || 'No email available'}</p>
-              </div>
-
-              <button
-                type="submit"
-                className="submit-btn"
-                disabled={!name.trim()}
-              >
-                Save name <span aria-hidden="true">↗</span>
-              </button>
-
-              {nameStatus && (
-                <p
-                  className={`profile-form-status ${
-                    nameStatus.includes('Could not') ? 'is-error' : 'is-success'
-                  }`}
-                  role="status"
-                >
-                  {nameStatus}
-                </p>
-              )}
-            </form>
-          </section>
-        </section>
-
-        <section
-          className="profile-card profile-section-card profile-activity-card"
-          aria-labelledby="recent-title"
-        >
-          <div className="profile-section-heading">
-            <div>
-              <p className="profile-kicker">THE WORK YOU'VE PUT IN</p>
-              <h2 id="recent-title">Recent activity</h2>
-              <p className="profile-section-description">
-                Your completed sessions and learning milestones.
-              </p>
-            </div>
-          </div>
-
-          {recent.length === 0 ? (
-            <div className="profile-empty-state">
-              <span aria-hidden="true">✳</span>
-              <p>No activity just yet.</p>
-              <span>Your completed sessions and study tools will show up here.</span>
-              <Link to="/app" className="profile-inline-link">
-                Explore your study space <span aria-hidden="true">↗</span>
-              </Link>
-            </div>
-          ) : (
-            <ol className="activity-list">
-              {recent.map((item, index) => (
-                <li
-                  key={`${item.kind}-${index}-${item.activity_date}`}
-                >
-                  <span className="profile-activity-icon" aria-hidden="true">
-                    {item.kind === 'focus' ? '◷' : item.kind.includes('quiz') ? '✳' : '↗'}
-                  </span>
-
-                  <div className="profile-activity-copy">
-                    <span className="activity-kind">
-                      {KIND_LABELS[item.kind] || 'Study activity'}
-                    </span>
-                    {item.detail && (
-                      <span className="activity-detail">{item.detail}</span>
-                    )}
-                  </div>
-
-                  <time dateTime={item.activity_date}>
-                    {item.activity_date}
-                  </time>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          {quizzes.length > 0 && (
-            <div className="profile-quiz-history">
-              <h3 className="profile-subhead">Latest quiz scores</h3>
-              <ul className="activity-list">
-                {quizzes.map((quiz, index) => (
-                  <li key={`${quiz.topic}-${index}-${quiz.activity_date}`}>
-                    <span className="profile-activity-icon" aria-hidden="true">
-                      ✳
-                    </span>
-
-                    <div className="profile-activity-copy">
-                      <span className="activity-kind">{quiz.topic}</span>
-                      <span className="activity-detail">
-                        {quiz.score} of {quiz.total} correct
-                      </span>
-                    </div>
-
-                    <time dateTime={quiz.activity_date}>
-                      {quiz.activity_date}
-                    </time>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-
-        <footer className="profile-footer">
-          <Link to="/app">← Back to your study space</Link>
-          <span>One step at a time.</span>
-        </footer>
       </div>
-    </main>
-  );
+    </div>
+    <div className="desk-duo">
+      <form onSubmit={saveGoals} className="desk-card">
+        <h2>Your goals</h2>
+        <fieldset disabled={savingGoal}>
+          <label>Default focus length<select value={goalFocus} onChange={e => {setGoalStatus(''); setGoalFocus(e.target.value);}}>
+            {[25,45,60].map(n => <option key={n} value={n}>{n} minutes</option>)}
+          </select></label>
+          <label>Focus sessions per day<input type="number" min="1" max="10" required value={goalTarget}
+            onChange={e => {setGoalStatus(''); setGoalTarget(e.target.value);}}/></label>
+          <button className="desk-primary">Save goals</button>
+        </fieldset>
+        <p role="status">{goalStatus}</p>
+      </form>
+      <form className="desk-card" onSubmit={saveName}>
+        <h2>Personal details</h2>
+        <div><p>{user.email}</p>{providers.length > 0 && <small>Sign-in methods · {providers.join(' and ')}</small>}</div>
+        <label>Display name<input value={name} maxLength={80} required disabled={savingName}
+          onChange={e => {setNameStatus(''); setName(e.target.value);}}/></label>
+        <div className="desk-row"><button disabled={savingName || !name.trim()} className="desk-primary">Save name</button>
+          <button type="button" onClick={signOut}>Sign out</button></div>
+        <p role="status">{nameStatus}</p>
+      </form>
+    </div>
+    <Link to="/app">← Study space</Link>
+  </div>;
 }
