@@ -13,7 +13,7 @@
   font-display: swap;
 }
 /* Scoped to the Curiosity Club shell so legacy study pages retain their styles. */
-.cc-shell {
+.cc-shell, .cc-focus-page {
   --cc-cream: #fff8e7;
   --cc-ink: #292b35;
   --cc-purple: #6851d5;
@@ -49,4 +49,3 @@
   color: var(--cc-ink);
   font-variant-numeric: tabular-nums;
 }
-

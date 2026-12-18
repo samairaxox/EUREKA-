@@ -1,390 +1,239 @@
-/*FocusPage.jsx*/
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import FocusBackdrop from '../components/FocusBackdrop';
-import ProgressTransition from '../components/ProgressTransition';
+import FocusRoomScene, { FOCUS_ROOMS } from '../components/FocusRoomScene';
+import Euki from '../components/Euki';
 import { profileApi } from '../api/auth';
 import { errorMessage } from '../api/client';
 import { useProgress } from '../progress/ProgressContext';
 import { toLocalDateString } from '../streak';
+import '../styles/curiosity-tokens.css';
+import '../styles/focus-club.css';
 
 const DURATIONS = [25, 45, 60];
-const TICK_MS = 250;
-const ENTRY_MS = 1800;
+const toMs = minutes => minutes * 60 * 1000;
 
-function newSessionKey() {
-  if (window.crypto?.randomUUID) return window.crypto.randomUUID().replace(/-/g, '');
-  return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+function sessionKey() {
+  return window.crypto?.randomUUID?.().replace(/-/g, '') ||
+    `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
 }
 
-function splitClock(ms) {
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  return { minutes: Math.floor(total / 60), seconds: total % 60 };
-}
-
-function playChime(audioContext) {
-  // Browsers may refuse audio; a missing chime must never break completion.
-  try {
-    if (!audioContext) return;
-    [523.25, 659.25].forEach((frequency, i) => {
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      oscillator.frequency.value = frequency;
-      oscillator.type = 'sine';
-      const start = audioContext.currentTime + i * 0.35;
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.12, start + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.2);
-      oscillator.connect(gain).connect(audioContext.destination);
-      oscillator.start(start);
-      oscillator.stop(start + 1.3);
-    });
-  } catch {
-    // Ignore audio failures.
-  }
+function clockText(ms) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':');
 }
 
 export default function FocusPage() {
   const { progress, refresh } = useProgress();
-  // choose | entering | running | paused | complete | exited
-  const [phase, setPhase] = useState('choose');
+  const [phase, setPhase] = useState('setup');
   const [minutes, setMinutes] = useState(25);
-  const [remainingMs, setRemainingMs] = useState(25 * 60 * 1000);
-  const [confirmExit, setConfirmExit] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [room, setRoom] = useState('curiosity');
+  const [remaining, setRemaining] = useState(toMs(25));
+  const [confirm, setConfirm] = useState(false);
+  const [saveState, setSaveState] = useState('idle');
   const [saveError, setSaveError] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [clock, setClock] = useState(() => new Date());
-  const [finalStreak, setFinalStreak] = useState(null);
+  const [streak, setStreak] = useState(null);
+  const dialog = useRef(null);
+  const session = useRef(null);
+  const deadline = useRef(0);
+  const paused = useRef(0);
+  const saving = useRef(false);
+  const completed = useRef(false);
+  const userChoseDuration = useRef(false);
 
-  const endAtRef = useRef(0);
-  const pausedRemainingRef = useRef(0);
-  const startedAtRef = useRef(null);
-  const sessionKeyRef = useRef(null);
-  const completedRef = useRef(false);
-  const tickRef = useRef(null);
-  const entryTimerRef = useRef(null);
-  const audioRef = useRef(null);
-  const activeRef = useRef(false);
-  const minutesRef = useRef(25);
-  activeRef.current = phase === 'running' || phase === 'paused';
-
-  // Default duration from the user's saved goal.
   useEffect(() => {
     const saved = progress?.goal?.default_focus_minutes;
-    if (DURATIONS.includes(saved) && phase === 'choose') {
+    if (DURATIONS.includes(saved) && !userChoseDuration.current && phase === 'setup') {
       setMinutes(saved);
-      setRemainingMs(saved * 60 * 1000);
+      setRemaining(toMs(saved));
     }
   }, [progress, phase]);
 
-  useEffect(() => { minutesRef.current = minutes; }, [minutes]);
-
-  const exitFullscreen = useCallback(() => {
-    if (document.fullscreenElement && document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
-    }
-  }, []);
-
-  const stopTimer = useCallback(() => {
-    window.clearInterval(tickRef.current);
-    tickRef.current = null;
-  }, []);
-
-  const complete = useCallback(async () => {
-    if (completedRef.current) return;
-    completedRef.current = true;
-    stopTimer();
-    setRemainingMs(0);
-    setPhase('complete');
-    exitFullscreen();
-    playChime(audioRef.current);
-    setSaving(true);
+  const save = useCallback(async () => {
+    if (saving.current || !session.current?.completedAt) return;
+    saving.current = true;
+    setSaveState('saving');
     setSaveError('');
+    const record = session.current;
     try {
-      const completedAt = new Date();
       await profileApi.recordFocusSession({
-        client_session_id: sessionKeyRef.current,
-        duration_minutes: minutesRef.current,
-        started_at: startedAtRef.current.toISOString(),
-        completed_at: completedAt.toISOString(),
-        local_date: toLocalDateString(completedAt),
+        client_session_id: record.key,
+        duration_minutes: record.minutes,
+        started_at: record.startedAt.toISOString(),
+        completed_at: record.completedAt.toISOString(),
+        local_date: toLocalDateString(record.completedAt),
       });
+      setSaveState('saved');
       const updated = await refresh();
-      setFinalStreak(updated?.streak?.current ?? null);
+      setStreak(updated?.streak?.current ?? null);
     } catch (err) {
-      completedRef.current = false;
-      setSaveError(errorMessage(err, 'Your session finished, but it could not be saved. Your streak is unchanged.'));
+      setSaveState('error');
+      setSaveError(errorMessage(err, 'Your session could not be saved. Please try again.'));
     } finally {
-      setSaving(false);
+      saving.current = false;
     }
-  }, [exitFullscreen, refresh, stopTimer]);
+  }, [refresh]);
 
-  const startTicking = useCallback(() => {
-    stopTimer();
-    tickRef.current = window.setInterval(() => {
-      const remaining = endAtRef.current - Date.now();
-      if (remaining <= 0) complete();
-      else setRemainingMs(remaining);
-    }, TICK_MS);
-  }, [complete, stopTimer]);
-
-  // The timer starts here, after the entry transition, so the transition never shortens a session.
-  const beginSession = useCallback(() => {
-    entryTimerRef.current = null;
-    completedRef.current = false;
-    startedAtRef.current = new Date();
-    endAtRef.current = Date.now() + minutesRef.current * 60 * 1000;
-    setRemainingMs(minutesRef.current * 60 * 1000);
-    setPhase('running');
-    startTicking();
-  }, [startTicking]);
-
-  const start = async () => {
-    // Created inside a click so browsers allow the chime later.
-    try {
-      audioRef.current = audioRef.current || new (window.AudioContext || window.webkitAudioContext)();
-      audioRef.current.resume?.();
-    } catch {
-      audioRef.current = null;
-    }
-    setSaveError('');
-    setNotice('');
-    setFinalStreak(null);
-    sessionKeyRef.current = newSessionKey();
-    setPhase('entering');
-    try {
-      if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
-    } catch {
-      setNotice('Full screen was not available, so the session will run in this window.');
-    }
-  };
-
-  const cancelEntry = () => {
-    window.clearTimeout(entryTimerRef.current);
-    entryTimerRef.current = null;
-    exitFullscreen();
-    setPhase('choose');
-  };
-
-  const pause = () => {
-    pausedRemainingRef.current = Math.max(0, endAtRef.current - Date.now());
-    stopTimer();
-    setRemainingMs(pausedRemainingRef.current);
-    setPhase('paused');
-  };
-
-  const resume = () => {
-    endAtRef.current = Date.now() + pausedRemainingRef.current;
-    setPhase('running');
-    startTicking();
-  };
-
-  const endSession = () => {
-    stopTimer();
-    completedRef.current = true; // an ended session is never recorded as complete
-    exitFullscreen();
-    setConfirmExit(false);
-    setPhase('exited');
-  };
-
-  const reset = () => {
-    setPhase('choose');
-    setRemainingMs(minutes * 60 * 1000);
-    setConfirmExit(false);
-    setNotice('');
-    setSaveError('');
-    completedRef.current = false;
-  };
-
-  const retrySave = () => {
-    completedRef.current = false;
-    complete();
-  };
-
-  // Fullscreen can be left at any time. Show a recovery prompt; never pretend the browser is locked.
   useEffect(() => {
-    const onFullscreenChange = () => {
-      if (!document.fullscreenElement && activeRef.current) {
-        setNotice('Full screen was closed. Your timer is still running.');
+    if (phase !== 'running') return undefined;
+    const tick = () => {
+      const left = Math.max(0, deadline.current - Date.now());
+      setRemaining(left);
+      if (left === 0 && !completed.current) {
+        completed.current = true;
+        session.current.completedAt = new Date();
+        setConfirm(false);
+        setPhase('complete');
       }
     };
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
-  }, []);
-
-  // Warn before a refresh or closing the tab during an active session.
-  useEffect(() => {
-    const onBeforeUnload = event => {
-      if (!activeRef.current) return;
-      event.preventDefault();
-      event.returnValue = '';
+    tick();
+    const id = window.setInterval(tick, 250);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
     };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, []);
+  }, [phase]);
 
   useEffect(() => {
-    const id = window.setInterval(() => setClock(new Date()), 30000);
-    return () => window.clearInterval(id);
-  }, []);
+    if (phase === 'complete') save();
+  }, [phase, save]);
 
-  // Full cleanup on unmount: stop timers, leave fullscreen, close audio.
-  useEffect(() => () => {
-    window.clearInterval(tickRef.current);
-    window.clearTimeout(entryTimerRef.current);
-    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-    if (audioRef.current?.close) audioRef.current.close().catch(() => {});
-  }, []);
+  useEffect(() => {
+    if (phase !== 'running' && phase !== 'paused') return undefined;
+    const warn = event => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [phase]);
 
-  const totalMs = minutes * 60 * 1000;
-  const fraction = Math.max(0, Math.min(1, remainingMs / totalMs));
-  const radius = 150;
-  const circumference = 2 * Math.PI * radius;
-  const clockLabel = clock.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  const { minutes: remMin, seconds: remSec } = splitClock(remainingMs);
+  useEffect(() => {
+    if (!confirm) return undefined;
+    const previous = document.activeElement;
+    const onKey = event => {
+      if (event.key === 'Escape') { event.preventDefault(); setConfirm(false); }
+      if (event.key === 'Tab') {
+        const buttons = dialog.current?.querySelectorAll('button');
+        if (!buttons?.length) return;
+        if (event.shiftKey && document.activeElement === buttons[0]) {
+          event.preventDefault(); buttons[buttons.length - 1].focus();
+        } else if (!event.shiftKey && document.activeElement === buttons[buttons.length - 1]) {
+          event.preventDefault(); buttons[0].focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', onKey); previous?.focus(); };
+  }, [confirm]);
 
-  if (phase === 'choose') {
-    return (
-      <main className="focus-page focus-choose">
-        <FocusBackdrop />
-        <header className="focus-landing-header">
-          <Link to="/app" className="focus-back">← Back to your study space</Link>
-          <p className="eyebrow focus-mode-label">Focus Mode</p>
-        </header>
-        <h1 className="focus-title">Ready to lock in?</h1>
-        <p className="focus-lede">Pick a length, then start when you are ready to give it your full attention.</p>
-        <div className="focus-duration-group" role="radiogroup" aria-label="Session length">
-          {DURATIONS.map(option => (
-            <button key={option} type="button" role="radio" aria-checked={minutes === option}
-              className={`focus-duration${minutes === option ? ' is-selected' : ''}`}
-              onClick={() => { setMinutes(option); setRemainingMs(option * 60 * 1000); }}>
-              <span className="focus-duration-number">{option}</span>
-              <span>minutes</span>
-            </button>
-          ))}
+  const start = () => {
+    const now = new Date();
+    session.current = { key: sessionKey(), minutes, room, startedAt: now };
+    completed.current = false;
+    deadline.current = now.getTime() + toMs(minutes);
+    setRemaining(toMs(minutes));
+    setSaveState('idle');
+    setSaveError('');
+    setStreak(null);
+    setConfirm(false);
+    setPhase('running');
+  };
+  const pause = () => {
+    paused.current = Math.max(0, deadline.current - Date.now());
+    if (!paused.current) return;
+    setRemaining(paused.current);
+    setPhase('paused');
+  };
+  const resume = () => {
+    deadline.current = Date.now() + paused.current;
+    setPhase('running');
+  };
+  const end = () => {
+    completed.current = true;
+    setConfirm(false);
+    setPhase('ended');
+  };
+  const reset = () => {
+    session.current = null;
+    setPhase('setup');
+    setRemaining(toMs(minutes));
+    setSaveState('idle');
+    setSaveError('');
+    setConfirm(false);
+  };
+  const selectedRoom = FOCUS_ROOMS.find(item => item.id === room);
+
+  return <main className={'cc-focus-page cc-room-' + room}>
+    <div className="cc-focus-inner">
+      <header className="cc-focus-header">
+        {phase !== 'running' && phase !== 'paused' ? <Link to="/app">← Back to dashboard</Link> : <span>Focus in progress</span>}<span>Curiosity Club · Focus Mode</span>
+      </header>
+      {phase === 'setup' && <>
+        <div className="cc-focus-intro">
+          <p className="cc-focus-kicker">Focus Mode</p>
+          <h1>Ready to lock in?</h1>
+          <p>Choose a quiet space and a length for your next study session.</p>
         </div>
-        <p className="focus-chosen" aria-live="polite">
-          <span className="focus-chosen-number">{minutes}</span> minutes
-        </p>
-        <button type="button" className="focus-start" onClick={start}>Start session</button>
-        <p className="focus-footnote">
-          Full screen is requested when you start. Your browser decides whether to allow it, and you can leave it at any time.
-        </p>
-      </main>
-    );
-  }
-
-  if (phase === 'entering') {
-    return (
-      <main className="focus-page focus-choose">
-        <FocusBackdrop />
-        <h1 className="focus-title focus-title--quiet">Locking in…</h1>
-        <ProgressTransition label={`${minutes} minutes starts now`} duration={ENTRY_MS}
-          onDone={beginSession} />
-        <button type="button" className="ghost-btn" onClick={cancelEntry}>Cancel</button>
-      </main>
-    );
-  }
-
-  if (phase === 'complete') {
-    return (
-      <main className="focus-page focus-complete" role="status">
-        <FocusBackdrop />
-        <p className="eyebrow">Session complete</p>
-        <h1 className="focus-title">{minutes} minutes of focus.</h1>
-        {saving && <p className="focus-lede">Saving your session…</p>}
-        {!saving && saveError && (
-          <div className="progress-error" role="alert">
-            <p>{saveError}</p>
-            <button type="button" className="submit-btn" onClick={retrySave}>Try saving again</button>
-          </div>
-        )}
-        {!saving && !saveError && (
-          <p className="focus-lede">
-            Your streak is now <strong>{finalStreak ?? progress?.streak?.current ?? 0}</strong>{' '}
-            {(finalStreak ?? progress?.streak?.current ?? 0) === 1 ? 'day' : 'days'}.
-          </p>
-        )}
-        <div className="focus-complete-actions">
-          <button type="button" className="focus-start" onClick={reset}>Start another session</button>
-          <Link to="/profile" className="focus-link">View your profile</Link>
+        <div className="cc-focus-setup">
+          <section className="cc-focus-choices">
+            <fieldset>
+              <legend>Session length</legend>
+              <div className="cc-duration-options">
+                {DURATIONS.map(value => <label key={value} className={minutes === value ? 'is-selected' : ''}>
+                  <input type="radio" name="duration" value={value} checked={minutes === value}
+                    onChange={() => { userChoseDuration.current = true; setMinutes(value); setRemaining(toMs(value)); }}/>
+                  <strong>{value}</strong><span>minutes</span>
+                </label>)}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Choose your room</legend>
+              <div className="cc-room-options">
+                {FOCUS_ROOMS.map(item => <label key={item.id} className={'cc-room-option cc-room-' + item.id + (room === item.id ? ' is-selected' : '')}>
+                  <input type="radio" name="room" value={item.id} checked={room === item.id} onChange={() => setRoom(item.id)}/>
+                  <FocusRoomScene room={item.id}/>
+                  <span><strong>{item.name}</strong><small>{item.description}</small></span>
+                </label>)}
+              </div>
+            </fieldset>
+            <button className="cc-focus-cta" onClick={start}>Start session →</button>
+          </section>
+          <aside className={'cc-focus-preview-room cc-room-' + room} aria-label="Selected room preview">
+            <FocusRoomScene room={room}/><p>{selectedRoom.name}</p>
+          </aside>
         </div>
-      </main>
-    );
-  }
-
-  if (phase === 'exited') {
-    return (
-      <main className="focus-page focus-choose">
-        <FocusBackdrop />
-        <p className="eyebrow">Session ended</p>
-        <h1 className="focus-title">Session ended early.</h1>
-        <p className="focus-lede">Unfinished sessions are not recorded. Your streak is unchanged.</p>
-        <div className="focus-complete-actions">
-          <button
-            type="button"
-            className="focus-start"
-            onClick={reset}
-          >
-            Start a new session
-          </button>
-
-          <Link to="/app" className="focus-start">
-            Back to your study space
-          </Link>
+      </>}
+      {(phase === 'running' || phase === 'paused') && <section className="cc-focus-live">
+        <p className="cc-focus-kicker">{phase === 'paused' ? 'Session paused' : 'Focus session'} · {selectedRoom.name}</p>
+        <FocusRoomScene room={room} className="cc-live-scene"/>
+        <div className="cc-live-clock" role="timer" aria-label={clockText(remaining) + ' remaining'}>{clockText(remaining)}</div>
+        <div className="cc-live-actions">
+          <button className="cc-focus-cta" onClick={phase === 'running' ? pause : resume}>{phase === 'running' ? 'Pause' : 'Resume'}</button>
+          <button className="cc-focus-secondary" onClick={() => setConfirm(true)}>End session</button>
         </div>
-
-      </main>
-    );
-  }
-
-  return (
-    <main className={`focus-page focus-live${phase === 'paused' ? ' is-paused' : ''}`}>
-      <FocusBackdrop />
-      <div className="focus-live-meta">
-        <span className="focus-live-clock">{clockLabel}</span>
-        <span className="focus-live-state">{phase === 'paused' ? 'Paused' : 'Focus'}</span>
-      </div>
-      <div className="focus-ring-wrap">
-        <svg viewBox="0 0 340 340" className="focus-ring" aria-hidden="true">
-          <circle cx="170" cy="170" r={radius} className="focus-ring-track" />
-          <circle cx="170" cy="170" r={radius} className="focus-ring-value"
-            strokeDasharray={circumference} strokeDashoffset={circumference * (1 - fraction)}
-            transform="rotate(-90 170 170)" />
-        </svg>
-        <div className="focus-time" role="timer" aria-label={`${remMin} minutes ${remSec} seconds remaining`}>
-          <span>{String(remMin).padStart(2, '0')}</span>
-          <span className="focus-time-colon" aria-hidden="true">:</span>
-          <span>{String(remSec).padStart(2, '0')}</span>
+      </section>}
+      {(phase === 'complete' || phase === 'ended') && <section className="cc-focus-result">
+        <Euki size={120}/>
+        <p className="cc-focus-kicker">{phase === 'complete' ? 'Session complete' : 'Session ended'}</p>
+        <h1>{phase === 'complete' ? 'Well done, you focused!' : 'Session ended early.'}</h1>
+        {phase === 'ended' ? <p>Unfinished sessions are not recorded. Your streak is unchanged.</p> : <>
+          <p>{minutes} minutes in {selectedRoom.name}.</p>
+          {saveState === 'saving' && <p role="status">Saving your session…</p>}
+          {saveState === 'error' && <p role="alert">{saveError} <button className="cc-focus-secondary" onClick={save}>Try saving again</button></p>}
+          {saveState === 'saved' && streak !== null && <p role="status">Your streak is now {streak} {streak === 1 ? 'day' : 'days'}.</p>}
+        </>}
+        <div className="cc-live-actions">
+          <button className="cc-focus-cta" onClick={reset} disabled={saveState === 'saving'}>Start another session</button>
+          <Link className="cc-focus-secondary" to="/app">Return to dashboard</Link>
         </div>
-      </div>
-      {notice && <p className="focus-notice" role="status">{notice}
-        {!document.fullscreenElement && (
-          <button type="button" className="focus-link" onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}>Return to full screen</button>
-        )}
-      </p>}
-      <div className="focus-live-actions">
-        {phase === 'running' ? (
-          <button type="button" className="focus-control" onClick={pause}>Pause</button>
-        ) : (
-          <button type="button" className="focus-control" onClick={resume}>Resume</button>
-        )}
-        <button type="button" className="focus-control ghost" onClick={() => setConfirmExit(true)}>End session</button>
-      </div>
-      {confirmExit && (
-        <div className="focus-confirm" role="alertdialog" aria-modal="true"
-          aria-labelledby="focus-confirm-title" aria-describedby="focus-confirm-description">
-          <div className="focus-confirm-card">
-            <h2 id="focus-confirm-title">End this session?</h2>
-            <p id="focus-confirm-description">Ending now will not be recorded, and your streak will not change.</p>
-            <div className="focus-live-actions focus-confirm-actions">
-              <button type="button" className="focus-control" onClick={() => setConfirmExit(false)}>Keep going</button>
-              <button type="button" className="focus-control danger" onClick={endSession}>End session</button>
-            </div>
+      </section>}
+      {confirm && <div ref={dialog} className="cc-focus-overlay" role="alertdialog" aria-modal="true" aria-labelledby="end-focus-title" aria-describedby="end-focus-description">
+        <div><h2 id="end-focus-title">End this session?</h2>
+          <p id="end-focus-description">Ending now will not be recorded, and your streak will not change.</p>
+          <div className="cc-live-actions">
+            <button className="cc-focus-cta" autoFocus onClick={() => setConfirm(false)}>Keep going</button>
+            <button className="cc-focus-secondary" onClick={end}>End session</button>
           </div>
         </div>
-      )}
-    </main>
-  );
+      </div>}
+    </div>
+  </main>;
 }

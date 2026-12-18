@@ -1,5 +1,4 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import FocusPage from './FocusPage';
 import { profileApi } from '../api/auth';
@@ -7,66 +6,58 @@ import { useProgress } from '../progress/ProgressContext';
 
 jest.mock('../progress/ProgressContext', () => ({ useProgress: jest.fn() }));
 jest.mock('../api/auth', () => ({ profileApi: { recordFocusSession: jest.fn() } }));
-jest.mock('../components/FocusBackdrop', () => () => null);
-jest.mock('../components/ProgressTransition', () => {
-  const React = require('react');
-  return function ImmediateProgressTransition({ onDone }) {
-    React.useEffect(() => { onDone(); }, [onDone]);
-    return null;
-  };
-});
-jest.mock('../reactbits/Counter/Counter', () => ({ value }) => <span>{value}</span>);
-jest.mock('../reactbits/GlitchText/GlitchText', () => ({ children }) => <>{children}</>);
-jest.mock('../lib/motion', () => ({ usePrefersReducedMotion: () => true }));
 
-function renderFocusPage() {
-  const refresh = jest.fn().mockResolvedValue({ streak: { current: 1 } });
+function renderFocus() {
+  const refresh = jest.fn().mockResolvedValue({ streak: { current: 2 } });
   useProgress.mockReturnValue({ progress: null, refresh });
-  render(<MemoryRouter><FocusPage /></MemoryRouter>);
+  profileApi.recordFocusSession.mockResolvedValue({});
+  render(<MemoryRouter><FocusPage/></MemoryRouter>);
   return refresh;
 }
 
-async function startFocusSession() {
-  await userEvent.click(screen.getByRole('button', { name: 'Start session' }));
-  expect(await screen.findByRole('button', { name: 'Pause' })).toBeInTheDocument();
-}
+beforeEach(() => { jest.useFakeTimers(); jest.clearAllMocks(); });
+afterEach(() => { jest.useRealTimers(); });
 
-test('landing header separates and centers the back link and Focus Mode label', () => {
-  renderFocusPage();
-
-  const backLink = screen.getByRole('link', { name: '← Back to your study space' });
-  const focusLabel = screen.getByText('Focus Mode');
-  expect(backLink.closest('.focus-landing-header')).toBe(focusLabel.closest('.focus-landing-header'));
-  expect(backLink).toHaveClass('focus-back');
-  expect(focusLabel).toHaveClass('focus-mode-label');
-  expect(screen.getByRole('heading', { name: 'Ready to lock in?' })).toBeInTheDocument();
+test('setup offers exactly three rooms and durations', () => {
+  renderFocus();
+  expect(screen.getByRole('link', { name: /Back to dashboard/ })).toHaveAttribute('href', '/app');
+  expect(screen.getAllByRole('radio')).toHaveLength(6);
+  expect(screen.getByRole('radio', { name: /Curiosity Room/ })).toBeChecked();
+  fireEvent.click(screen.getByRole('radio', { name: /Rainy Café/ }));
+  fireEvent.click(screen.getByRole('radio', { name: /45 minutes/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Start session/ }));
+  expect(screen.getByRole('timer')).toHaveTextContent('45:00');
+  expect(screen.getByText(/Focus session · Rainy Café/)).toBeInTheDocument();
 });
 
-test('Keep going closes confirmation and leaves the current session running', async () => {
-  renderFocusPage();
-  await startFocusSession();
-  await userEvent.click(screen.getByRole('button', { name: 'End session' }));
-
-  const dialog = screen.getByRole('alertdialog', { name: 'End this session?' });
-  expect(dialog).toHaveAttribute('aria-describedby', 'focus-confirm-description');
-  expect(dialog.querySelector('.focus-confirm-card')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Keep going' }));
-
-  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+test('pause freezes time, resume continues and ending does not record', () => {
+  renderFocus();
+  fireEvent.click(screen.getByRole('button', { name: /Start session/ }));
+  act(() => jest.advanceTimersByTime(5000));
+  fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+  expect(screen.getByRole('timer')).toHaveTextContent('24:55');
+  act(() => jest.advanceTimersByTime(30000));
+  expect(screen.getByRole('timer')).toHaveTextContent('24:55');
+  fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+  act(() => jest.advanceTimersByTime(2000));
+  expect(screen.getByRole('timer')).toHaveTextContent('24:53');
+  fireEvent.click(screen.getByRole('button', { name: 'End session' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Keep going' }));
+  fireEvent.click(screen.getByRole('button', { name: 'End session' }));
+  fireEvent.click(screen.getAllByRole('button', { name: 'End session' })[1]);
+  expect(screen.getByRole('heading', { name: 'Session ended early.' })).toBeInTheDocument();
   expect(profileApi.recordFocusSession).not.toHaveBeenCalled();
 });
 
-test('End session exits without recording an incomplete session or changing the streak', async () => {
-  const refresh = renderFocusPage();
-  await startFocusSession();
-  await userEvent.click(screen.getByRole('button', { name: 'End session' }));
-
-  const endButtons = screen.getAllByRole('button', { name: 'End session' });
-  await userEvent.click(endButtons[endButtons.length - 1]);
-
-  expect(await screen.findByRole('heading', { name: 'Session ended early.' })).toBeInTheDocument();
-  expect(screen.getByText('Unfinished sessions are not recorded. Your streak is unchanged.')).toBeInTheDocument();
-  expect(profileApi.recordFocusSession).not.toHaveBeenCalled();
-  expect(refresh).not.toHaveBeenCalled();
+test('natural completion records the selected duration once and offers restart', async () => {
+  renderFocus();
+  fireEvent.click(screen.getByRole('radio', { name: /60 minutes/ }));
+  fireEvent.click(screen.getByRole('radio', { name: /Minimal Mode/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Start session/ }));
+  await act(async () => { jest.setSystemTime(new Date(Date.now() + 60 * 60000)); jest.advanceTimersByTime(250); });
+  expect(screen.getByRole('heading', { name: /Well done/ })).toBeInTheDocument();
+  expect(profileApi.recordFocusSession).toHaveBeenCalledTimes(1);
+  expect(profileApi.recordFocusSession).toHaveBeenCalledWith(expect.objectContaining({ duration_minutes: 60 }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start another session' }));
+  expect(screen.getByRole('radio', { name: /Minimal Mode/ })).toBeChecked();
 });
