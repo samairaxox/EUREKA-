@@ -29,7 +29,11 @@
 .si-review h3 { font-size: 1.1rem; margin: 0 0 6px; }
 .si-review p { margin: 5px 0; white-space: pre-wrap; }
 .si-deck-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-.study-workspace .si-deck-tabs button[aria-selected=true] { background: var(--cc-purple); color: white; }
+.study-workspace .si-deck-tabs button[aria-pressed=true] { background: var(--cc-purple); color: white; }
+.study-workspace .si-field-label { margin-top: 14px; }
+.si-settings { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 14px; }
+.study-workspace .sw-panel form > .sw-primary { margin-top: 8px; }
+.si-card-heading { margin: 0 0 8px; }
 .si-manual-list { display: grid; gap: 12px; margin: 12px 0; }
 .si-manual-card { padding: 12px; border: var(--cc-border); border-radius: var(--cc-radius-sm); background: #fffcf4; }
 .si-manual-card textarea { min-height: 80px; margin-bottom: 10px; }
@@ -42,6 +46,7 @@
 .study-workspace .si-flashcard.is-back { background: #edf8f2; }
 .si-flashcard .si-card-label { font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: #574397; font-weight: 800; }
 .si-card-text { font-size: clamp(1.15rem,2.2vw,1.8rem); font-weight: 650; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+.si-flashcard.has-long-text .si-card-text { font-size: 1rem; font-weight: 500; line-height: 1.65; text-align: left; align-self: stretch; }
 .si-flashcard small { color: var(--cc-muted); font-size: .85rem; }
 .si-exam { display: grid; grid-template-columns: minmax(0,1fr) minmax(185px,240px); align-items: start; gap: 16px; }
 .si-exam-main { border-top: 5px solid var(--cc-purple); }
@@ -58,6 +63,7 @@
 .si-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 10px; font-size: .72rem; color: var(--cc-muted); }
 .si-mobile-nav { display: none; }
 @media (max-width: 760px) {
+  .si-settings { grid-template-columns: minmax(0,1fr); }
   .si-exam { grid-template-columns: minmax(0,1fr); }
   .si-desktop-nav { display: none; }
   .si-mobile-nav { display: block; margin-bottom: 12px; }
