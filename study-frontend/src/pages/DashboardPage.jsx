@@ -64,6 +64,7 @@ export default function DashboardPage() {
   pageRef.current = currentPage;
   const selectedMode = MODES.find(mode => mode.id === currentPage) || MODES[0];
   const ModeComponent = selectedMode.Component;
+  const studyWorkspace = currentPage === 'summarizer' || currentPage === 'rag';
 
   // A tool link or a game link selects that screen. A game link always goes through the Radar entry.
   useEffect(() => {
@@ -99,7 +100,10 @@ export default function DashboardPage() {
     <ClubShell page={currentPage} onOpen={choose} onSignOut={onSignOut}>
       {entering && <GameEntry gameName={GAME_MODES.find(mode => mode.id === entering)?.name || 'game'}
         onDone={() => { const id = entering; setEntering(null); open(id); }} />}
-      {currentPage === 'home' ? <ModeComponent onOpenGame={choose} /> : <>
+      {currentPage === 'home' ? <ModeComponent onOpenGame={choose} /> : studyWorkspace ? <>
+        <button type="button" className="cc-text-button sw-back" onClick={() => choose('study-tools')}>← All study tools</button>
+        <ModeComponent />
+      </> : <>
         <header className="cc-page-heading">
           <p>{sectionOf(currentPage) === 'games' ? 'Game zone' : currentPage === 'workspace' ? 'Workspace' : 'Study tools'}</p>
           <h1>{selectedMode.name}</h1>

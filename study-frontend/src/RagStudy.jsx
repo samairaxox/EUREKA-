@@ -1,362 +1,137 @@
-import AiThinking from "./components/AiThinking";
-import { useRef, useState } from "react";
-import { api, LONG_AI_TIMEOUT_MS } from './api/client';
+import { useRef, useState } from 'react';
+import { api, errorMessage, LONG_AI_TIMEOUT_MS } from './api/client';
 import { toLocalDateString } from './streak';
-import { formatScheduleDate } from './scheduleUtils';
+import { PdfPicker, ResultHeading, StudyError, StudyFeedback, StudyHeader, StudyPanel, useResultFocus, validatePdf } from './components/StudyWorkspace';
+import CuriosityIllustration from './components/CuriosityIllustration';
+import PdfStudyResults from './components/PdfStudyResults';
 
 const MODES = [
-  { id: "quiz", label: "Quiz" },
-  { id: "summary", label: "Summary" },
-  { id: "flashcards", label: "Flashcards" },
-  { id: "planner", label: "Study Planner" },
+  { id: 'quiz', label: 'Quiz', description: 'Check your understanding', key: 'quiz', path: 'quiz' },
+  { id: 'summary', label: 'Summary', description: 'Find the key ideas', key: 'summary', path: 'summarize' },
+  { id: 'flashcards', label: 'Flashcards', description: 'Practice active recall', key: 'flashcards', path: 'flashcards' },
+  { id: 'planner', label: 'Study plan', description: 'Organize your revision', key: 'study_plan', path: 'plan' },
 ];
 
-function ResultDivider({ label }) {
-  return (
-    <div className="result-divider">
-      <div className="result-divider-line" />
-      <span className="result-divider-label">{label}</span>
-      <div className="result-divider-line" />
-    </div>
-  );
-}
-
-function asText(raw) {
-  return typeof raw === "string" ? raw : JSON.stringify(raw, null, 2);
-}
-
-function splitNumberedItems(raw) {
-  return asText(raw)
-    .split(/\n(?=(?:(?:Card|Question|Q)\s*)?\d+[.)\s:-])/i)
-    .map(item => item.trim())
-    .filter(Boolean);
-}
-
-function parseFlashcards(raw) {
-  return splitNumberedItems(raw).map((block, index) => {
-    const front = block.match(/Front\s*:\s*([\s\S]*?)(?=\n\s*Back\s*:|$)/i)?.[1]?.trim();
-    const back = block.match(/Back\s*:\s*([\s\S]*?)$/i)?.[1]?.trim();
-    return front && back ? { front, back } : { raw: block, number: index + 1 };
-  });
+function fileSize(bytes) {
+  return bytes >= 1024 * 1024 ? (bytes / (1024 * 1024)).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
 }
 
 export default function RagStudy() {
-  const fileRef = useRef(null);
   const [file, setFile] = useState(null);
-  const [sessionId, setSessionId] = useState("");
+  const [document, setDocument] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [uploadErr, setUploadErr] = useState("");
-  const [mode, setMode] = useState("quiz");
+  const [uploadError, setUploadError] = useState('');
+  const [mode, setMode] = useState('quiz');
   const [numQ, setNumQ] = useState(5);
   const [numCards, setNumCards] = useState(10);
-  const [examDate, setExamDate] = useState("");
+  const [examDate, setExamDate] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
+  const busy = useRef(false);
+  const output = useRef(null);
+  useResultFocus(result, output);
 
-  const handleUpload = async () => {
-    if (!file) return;
-    setUploading(true);
-    setUploadErr("");
-    setSessionId("");
-    setResult(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await api.post(`/rag/upload`, fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-        timeout: LONG_AI_TIMEOUT_MS,
-      });
-      if (!res.data?.session_id) {
-        setUploadErr("The backend did not return a session ID. Please try again.");
-      } else {
-        setSessionId(res.data.session_id);
-      }
-    } catch (err) {
-      setUploadErr(
-        err?.response?.data?.detail ||
-        "Upload failed. Make sure uvicorn is running on port 8000."
-      );
-    } finally {
-      setUploading(false);
+  function selectFile(next) {
+    if (busy.current) return;
+    const invalid = validatePdf(next);
+    setUploadError(invalid);
+    if (invalid) {
+      setFile(null); setDocument(null); setResult(null); setError('');
+      return;
     }
-  };
+    setFile(next); setDocument(null); setResult(null); setError('');
+  }
 
-  const handleGenerate = async () => {
-    if (!sessionId || (mode === "planner" && !examDate)) return;
-    setLoading(true);
-    setError("");
-    setResult(null);
+  function clearFile() {
+    if (busy.current) return;
+    setFile(null); setDocument(null); setResult(null); setError(''); setUploadError('');
+  }
+
+  async function upload() {
+    if (busy.current || !file) return;
+    busy.current = true; setUploading(true); setUploadError(''); setResult(null); setError('');
     try {
-      let response;
-      let resultKey;
-      if (mode === "quiz") {
-        response = await api.post(`/rag/quiz`, {
-          session_id: sessionId,
-          num_questions: numQ,
-        }, { timeout: LONG_AI_TIMEOUT_MS });
-        resultKey = "quiz";
-      } else if (mode === "summary") {
-        response = await api.post(`/rag/summarize`, { session_id: sessionId }, { timeout: LONG_AI_TIMEOUT_MS });
-        resultKey = "summary";
-      } else if (mode === "flashcards") {
-        response = await api.post(`/rag/flashcards`, {
-          session_id: sessionId,
-          num_cards: numCards,
-        }, { timeout: LONG_AI_TIMEOUT_MS });
-        resultKey = "flashcards";
-      } else {
-        const startDate = toLocalDateString();
-        response = await api.post(`/rag/plan`, {
-          session_id: sessionId,
-          start_date: startDate,
-          exam_date: examDate,
-        }, { timeout: LONG_AI_TIMEOUT_MS });
-        resultKey = "study_plan";
-      }
-      const raw = mode === 'planner'
-        ? (response.data?.schedule ?? response.data?.[resultKey])
-        : response.data?.[resultKey];
-      setResult({ type: mode, raw: raw ?? "No content was returned." });
-    } catch (err) {
-      setError(
-        err?.response?.data?.detail ||
-        "Could not reach the backend. Make sure uvicorn is running on port 8000."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+      const data = new FormData(); data.append('file', file);
+      const response = await api.post('/rag/upload', data, { timeout: LONG_AI_TIMEOUT_MS });
+      if (!response.data?.session_id) throw new Error('Missing document session');
+      setDocument(response.data);
+    } catch (err) { setUploadError(errorMessage(err, 'The PDF could not be indexed. Check the file and try again.')); }
+    finally { busy.current = false; setUploading(false); }
+  }
 
-  const parseQuiz = (raw) => splitNumberedItems(raw);
+  async function generate(event) {
+    event.preventDefault();
+    if (busy.current || !document?.session_id || (mode === 'planner' && !examDate)) return;
+    const selected = MODES.find(item => item.id === mode);
+    const body = { session_id: document.session_id };
+    if (mode === 'quiz') body.num_questions = numQ;
+    if (mode === 'flashcards') body.num_cards = numCards;
+    if (mode === 'planner') { body.start_date = toLocalDateString(); body.exam_date = examDate; }
+    busy.current = true; setLoading(true); setError(''); setResult(null);
+    try {
+      const { data } = await api.post('/rag/' + selected.path, body, { timeout: LONG_AI_TIMEOUT_MS });
+      const raw = mode === 'planner' ? data?.schedule ?? data?.study_plan : data?.[selected.key];
+      if (raw == null || raw === '' || (Array.isArray(raw) && !raw.length)) throw new Error('Empty result');
+      setResult({ mode, raw, label: selected.label, examDate });
+    } catch (err) { setError(errorMessage(err, 'The study material could not be generated. Please try again.')); }
+    finally { busy.current = false; setLoading(false); }
+  }
 
-  return (
-    <div>
-      <div className="panel-desc">
-        Upload a PDF — the AI indexes it with FAISS and lets you create a quiz,
-        summary, flashcards, or a study plan based on the document.
-      </div>
-
-      <div className="result-block" style={{ marginBottom: 0 }}>
-        <div className="result-block-label">Step 1 — Upload PDF</div>
-        <div
-          className="pdf-drop"
-          style={{
-            border: "2px dashed var(--border, #334155)",
-            borderRadius: 10,
-            padding: "18px 20px",
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            marginTop: 10,
-            background: "var(--card-bg, rgba(255,255,255,.03))",
-            cursor: "pointer",
-          }}
-          onClick={() => fileRef.current?.click()}
-        >
-          <span style={{ fontSize: 26 }}>📄</span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: 14 }}>
-              {file ? file.name : "Click to choose a PDF"}
+  return <div className="study-workspace">
+    <StudyHeader name="PDF Study" title="Beyond the textbook." description="Turn one document into study materials grounded in your PDF."/>
+    {!document ? <StudyPanel title="Your document" eyebrow="01 · Upload" className="sw-upload-zone">
+      <CuriosityIllustration kind="rag" className="sw-file-art"/>
+      <p className="sw-help">Choose a PDF to index its contents for this study session.</p>
+      {file && <div className="sw-document"><strong>{file.name}</strong><p className="sw-help">{fileSize(file.size)} · Ready to upload</p></div>}
+      <PdfPicker onFile={selectFile} disabled={uploading} label={file ? 'Choose another PDF' : 'Choose PDF'} error={uploadError}/>
+      {file && <div className="sw-result-actions">
+        <button type="button" className="sw-primary" onClick={upload} disabled={uploading}>{uploading ? 'Indexing PDF…' : 'Upload & index PDF'}</button>
+        <button type="button" className="sw-secondary" onClick={clearFile} disabled={uploading}>Clear</button>
+      </div>}
+      {uploading && <StudyFeedback state="loading" title="Reading and indexing your PDF…">This can take a little while for longer documents.</StudyFeedback>}
+    </StudyPanel> : <>
+      <div className="sw-columns sw-pdf-columns">
+        <StudyPanel title="Your document" eyebrow="01 · Document" className="sw-document">
+          <CuriosityIllustration kind="rag" className="sw-file-art"/>
+          <strong>{file?.name || document.filename}</strong>
+          <p className="sw-help">{file && fileSize(file.size)}{document.pages > 0 ? ' · ' + document.pages + ' pages' : ''}</p>
+          <p className="sw-ready">● Document ready</p>
+          <PdfPicker onFile={selectFile} disabled={loading} label="Replace document" error={uploadError}/>
+          <button type="button" className="sw-secondary" onClick={clearFile} disabled={loading}>Remove document</button>
+        </StudyPanel>
+        <StudyPanel title="What would you like to study?" eyebrow="02 · Resources">
+          <form onSubmit={generate}>
+            <div className="sw-choices" role="group" aria-label="Study resource">
+              {MODES.map(item => <button type="button" key={item.id} className="sw-choice" data-mode={item.id}
+                aria-pressed={mode === item.id} disabled={loading} onClick={() => { setMode(item.id); setResult(null); setError(''); }}>
+                <CuriosityIllustration kind={item.id === 'summary' ? 'summarizer' : item.id === 'planner' ? 'planner' : item.id}/>
+                <span>{item.label}<small>{item.description}</small></span>
+              </button>)}
             </div>
-            <div style={{ fontSize: 12, opacity: 0.55, marginTop: 2 }}>
-              {file ? `${(file.size / 1024).toFixed(1)} KB` : "Only PDF files are supported"}
-            </div>
-          </div>
-          {file && (
-            <button
-              type="button"
-              className="reveal-btn"
-              style={{ flexShrink: 0 }}
-              onClick={(event) => {
-                event.stopPropagation();
-                setFile(null);
-                setSessionId("");
-                setResult(null);
-                setError("");
-                if (fileRef.current) fileRef.current.value = "";
-              }}
-            >
-              Clear
+            {mode === 'quiz' && <div className="sw-setting"><label className="sw-label" htmlFor="rag-questions">Number of questions</label>
+              <input id="rag-questions" type="number" min="1" max="20" value={numQ} disabled={loading}
+                onChange={e => setNumQ(Math.min(20, Math.max(1, parseInt(e.target.value, 10) || 1)))}/></div>}
+            {mode === 'flashcards' && <div className="sw-setting"><label className="sw-label" htmlFor="rag-cards">Number of cards</label>
+              <input id="rag-cards" type="number" min="1" max="30" value={numCards} disabled={loading}
+                onChange={e => setNumCards(Math.min(30, Math.max(1, parseInt(e.target.value, 10) || 1)))}/></div>}
+            {mode === 'planner' && <div className="sw-setting"><label className="sw-label" htmlFor="rag-date">Exam date</label>
+              <input id="rag-date" type="date" value={examDate} min={toLocalDateString()} disabled={loading} required onChange={e => setExamDate(e.target.value)}/></div>}
+            <StudyError>{error}</StudyError>
+            <button type="submit" className="sw-primary" disabled={loading || (mode === 'planner' && !examDate)}>
+              {loading ? 'Generating…' : 'Generate ' + MODES.find(item => item.id === mode).label}
             </button>
-          )}
-        </div>
-
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/pdf"
-          style={{ display: "none" }}
-          onChange={(event) => {
-            const selectedFile = event.target.files?.[0];
-            if (selectedFile) {
-              setFile(selectedFile);
-              setSessionId("");
-              setResult(null);
-              setError("");
-              setUploadErr("");
-            }
-          }}
-        />
-
-        {uploadErr && <p className="error-msg">{uploadErr}</p>}
-        <button
-          className="submit-btn"
-          style={{ marginTop: 14 }}
-          onClick={handleUpload}
-          disabled={!file || uploading}
-        >
-          {uploading ? "Uploading & indexing…" : "Upload & Index PDF"}
-        </button>
-          <AiThinking active={uploading} label="Reading and indexing your PDF…" />
-
-        {sessionId && (
-          <div style={{ marginTop: 10, fontSize: 12, opacity: 0.6, wordBreak: "break-all" }}>
-            ✅ Indexed — session: <code>{sessionId}</code>
-          </div>
-        )}
+            <p className="sw-help">Grounded in your uploaded document.</p>
+          </form>
+        </StudyPanel>
       </div>
-
-      {sessionId && (
-        <>
-          <div className="result-block" style={{ marginTop: 24 }}>
-            <div className="result-block-label">Step 2 — Choose Action</div>
-            <div className="rag-mode-options" role="group" aria-label="RAG study mode">
-              {MODES.map(option => (
-                <button
-                  key={option.id}
-                  type="button"
-                  className={`reveal-btn${mode === option.id ? " chosen" : ""}`}
-                  aria-pressed={mode === option.id}
-                  onClick={() => { setMode(option.id); setResult(null); setError(""); }}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-
-            {mode === "quiz" && (
-              <div className="field rag-mode-field">
-                <label className="field-label" htmlFor="rag-num-questions">Number of Questions</label>
-                <input
-                  id="rag-num-questions"
-                  type="number"
-                  min="1"
-                  max="20"
-                  value={numQ}
-                  onChange={event => setNumQ(Math.min(20, Math.max(1, parseInt(event.target.value, 10) || 5)))}
-                />
-              </div>
-            )}
-            {mode === "flashcards" && (
-              <div className="field rag-mode-field">
-                <label className="field-label" htmlFor="rag-num-cards">Number of Cards</label>
-                <input
-                  id="rag-num-cards"
-                  type="number"
-                  min="1"
-                  max="30"
-                  value={numCards}
-                  onChange={event => setNumCards(Math.min(30, Math.max(1, parseInt(event.target.value, 10) || 10)))}
-                />
-              </div>
-            )}
-            {mode === "planner" && (
-              <div className="field rag-mode-field">
-                <label className="field-label" htmlFor="rag-exam-date">Exam Date</label>
-                <input
-                  id="rag-exam-date"
-                  type="date"
-                  value={examDate}
-                  onChange={event => setExamDate(event.target.value)}
-                />
-              </div>
-            )}
-
-            {error && <p className="error-msg" role="alert">{error}</p>}
-            <button
-              className="submit-btn"
-              style={{ marginTop: 14 }}
-              onClick={handleGenerate}
-              disabled={loading || (mode === "planner" && !examDate)}
-            >
-              {loading ? <><span className="spin" /> Generating…</> : `Generate ${MODES.find(option => option.id === mode)?.label}`}
-            </button>
-          <AiThinking active={loading} label="Preparing your study material…" />
-          </div>
-
-          {result && (
-            <div className="result-box" style={{ marginTop: 24 }}>
-              <ResultDivider label={MODES.find(option => option.id === result.type)?.label || "Results"} />
-
-              {result.type === "summary" && (
-                <div className="result-block">
-                  <div className="result-block-label">Document Summary</div>
-                  <p className="result-para" style={{ whiteSpace: "pre-wrap" }}>{asText(result.raw)}</p>
-                </div>
-              )}
-
-              {result.type === "quiz" && (
-                <div className="quiz-list">
-                  {parseQuiz(result.raw).map((block, index) => (
-                    <div className="quiz-card" key={index}>
-                      <div className="quiz-q-header">
-                        <span className="quiz-num">Q{index + 1}</span>
-                        <span className="quiz-question" style={{ whiteSpace: "pre-wrap" }}>{block}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {result.type === "flashcards" && (
-                <div className="rag-flashcard-results">
-                  {parseFlashcards(result.raw).map((card, index) => (
-                    <div className="result-block rag-flashcard-result" key={index}>
-                      {card.front && card.back ? (
-                        <>
-                          <div className="result-block-label">Card {index + 1}</div>
-                          <p><strong>Front:</strong> {card.front}</p>
-                          <p><strong>Back:</strong> {card.back}</p>
-                        </>
-                      ) : (
-                        <p className="result-para" style={{ whiteSpace: "pre-wrap" }}>{card.raw}</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {result.type === "planner" && (
-                <div className="result-block">
-                  <div className="result-block-label">Study Plan · Exam {examDate}</div>
-                  {Array.isArray(result.raw) ? (
-                    <table className="schedule" aria-label="PDF study schedule">
-                      <thead className="schedule__head"><tr>
-                        <th className="schedule__th">Day</th><th className="schedule__th">Date</th>
-                        <th className="schedule__th">Task</th><th className="schedule__th">Duration</th>
-                      </tr></thead>
-                      <tbody>{result.raw.map((row, index) => (
-                        <tr className="schedule__row" key={`${row.date || index}-${index}`}>
-                          <td className="schedule__td schedule__td-day">{row.day || `Day ${index + 1}`}</td>
-                          <td className="schedule__td schedule__td-date">{formatScheduleDate(row.date)}</td>
-                          <td className="schedule__td schedule__td-task">
-                            {row.task || 'Task unavailable'}
-                            {row.topics?.length > 0 && <div className="schedule__topics">Topics: {row.topics.join(', ')}</div>}
-                          </td>
-                          <td className="schedule__td schedule__td-duration">{row.duration || 'Duration unavailable'}</td>
-                        </tr>
-                      ))}</tbody>
-                    </table>
-                  ) : (
-                    <p className="result-para" style={{ whiteSpace: "pre-wrap" }}>{asText(result.raw)}</p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  );
+      {loading && <StudyFeedback state="loading" title="Preparing your study material…">Using the indexed document.</StudyFeedback>}
+      {result && <StudyPanel className="sw-output sw-rag-output">
+        <ResultHeading title={result.label + ' results'} resultRef={output}>
+          <button type="button" className="sw-secondary" onClick={() => setResult(null)}>Close results</button>
+        </ResultHeading>
+        <PdfStudyResults mode={result.mode} raw={result.raw}/>
+      </StudyPanel>}
+    </>}
+  </div>;
 }

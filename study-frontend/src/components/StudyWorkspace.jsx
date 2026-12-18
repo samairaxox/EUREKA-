@@ -33,7 +33,7 @@ export function StudyFeedback({ state = 'empty', title, children, onRetry }) {
 }
 
 export function StudyError({ children }) {
-  return children ? <p className="sw-error" role="alert">{children}</p> : null;
+  return children ? <div className="sw-error" role="alert"><Euki size={34} expression="curious"/><span>{children}</span></div> : null;
 }
 
 export function PdfPicker({ onFile, disabled = false, label = 'Choose PDF', error, id }) {
@@ -58,6 +58,6 @@ export function useResultFocus(result, ref) {
 
 export function ResultHeading({ title, children, resultRef }) {
   return <div className="sw-result-heading" ref={resultRef} tabIndex={-1}>
-    <h2>{title}</h2><div className="sw-result-actions">{children}</div>
+    <h2><Euki size={34}/>{title}</h2><div className="sw-result-actions">{children}</div>
   </div>;
 }

@@ -1,123 +1,88 @@
-import { useState } from "react";
+import { useRef, useState } from 'react';
 import { api, errorMessage, LONG_AI_TIMEOUT_MS } from './api/client';
-import PdfUpload from './PdfUpload';
-import AiThinking from './components/AiThinking';
+import { PdfPicker, ResultHeading, StudyError, StudyFeedback, StudyHeader, StudyPanel, useResultFocus, validatePdf } from './components/StudyWorkspace';
+import StudyProse from './components/StudyProse';
+
+export function summaryText(result) {
+  return [result?.summary || '', '', ...(result?.key_points || []).map(point => `- ${point}`)].join('\n').trim();
+}
 
 export default function Summarizer() {
-  const [text, setText] = useState("");
+  const [text, setText] = useState('');
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [source, setSource] = useState("paste");
-  const [notice, setNotice] = useState("");
+  const [extracting, setExtracting] = useState(false);
+  const [error, setError] = useState('');
+  const [pdfError, setPdfError] = useState('');
+  const [notice, setNotice] = useState('');
+  const busy = useRef(false);
+  const output = useRef(null);
+  useResultFocus(result, output);
 
-  const handleSubmit = async () => {
-    if (!text.trim()) return;
-    setLoading(true);
-    setError("");
-    setResult(null);
-    setNotice("");
+  async function extract(file) {
+    if (busy.current) return;
+    const invalid = validatePdf(file);
+    setPdfError(invalid);
+    if (invalid) return;
+    busy.current = true; setExtracting(true); setNotice('');
     try {
-      const res = await api.post(`/summarize`, { text }, { timeout: LONG_AI_TIMEOUT_MS });
-      setResult(res.data);
-    } catch (err) {
-      setError(errorMessage(err, "The summary could not be created. Please try again."));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const onMenuSelect = async value => {
-    setNotice("");
-    if (value === "paste" || value === "pdf") {
-      setSource(value);
-      const target = value === "pdf" ? document.getElementById("summarizer-upload") : document.getElementById("summarizer-text");
-      target?.scrollIntoView({ behavior: "smooth", block: "center" });
-      if (value === "paste") document.getElementById("summarizer-text")?.focus();
-      return;
-    }
-    if (value === "copy") {
-      if (!result) {
-        setNotice("There is no summary to copy yet.");
-        return;
+      const data = new FormData(); data.append('file', file);
+      const response = await api.post('/extract-pdf', data, { timeout: LONG_AI_TIMEOUT_MS });
+      if (response.data?.error || typeof response.data?.text !== 'string' || !response.data.text.trim()) {
+        setPdfError(response.data?.error || 'No readable text was found in this PDF.');
+      } else {
+        setText(response.data.text); setResult(null); setError('');
+        setNotice('PDF text is ready to review in your notes.');
       }
-      const lines = [result.summary, "", ...(result.key_points || []).map(point => `- ${point}`)].join("\n");
-      try {
-        await navigator.clipboard.writeText(lines);
-        setNotice("Summary copied.");
-      } catch {
-        setNotice("Copying is not available in this browser.");
-      }
-      return;
-    }
-    if (value === "clear") {
-      setText("");
-      setResult(null);
-      setError("");
-    }
-  };
+    } catch (err) { setPdfError(errorMessage(err, 'The PDF could not be read. Try another file.')); }
+    finally { busy.current = false; setExtracting(false); }
+  }
 
-  return (
-    <div>
-      <div className="panel-desc">
-        Paste your study notes, or upload a PDF to fill them in. The AI distils the content into a
-        concise summary and extracts 5 key points.
-      </div>
+  async function generate(event) {
+    event?.preventDefault();
+    if (busy.current || !text.trim()) return;
+    busy.current = true; setLoading(true); setError(''); setNotice(''); setResult(null);
+    try {
+      const { data } = await api.post('/summarize', { text }, { timeout: LONG_AI_TIMEOUT_MS });
+      if (typeof data?.summary !== 'string' || !Array.isArray(data.key_points)) {
+        setError('The server returned an incomplete summary. Please try again.');
+      } else setResult(data);
+    } catch (err) { setError(errorMessage(err, 'The summary could not be created. Please try again.')); }
+    finally { busy.current = false; setLoading(false); }
+  }
 
-      <div className="summarizer-menu" aria-label="Choose a notes source">
-        <span className="field-label">SOURCE</span>
-        <div className="summarizer-source-tabs" role="group" aria-label="Notes source">
-          <button type="button" className={source === 'paste' ? 'is-active' : ''} aria-pressed={source === 'paste'} onClick={() => onMenuSelect('paste')}>Paste notes</button>
-          <button type="button" className={source === 'pdf' ? 'is-active' : ''} aria-pressed={source === 'pdf'} onClick={() => onMenuSelect('pdf')}>Upload a PDF</button>
-        </div>
-      </div>
-      {notice && <p className="form-status" role="status">{notice}</p>}
+  async function copy() {
+    try { await navigator.clipboard.writeText(summaryText(result)); setNotice('Summary copied.'); }
+    catch { setNotice('Copying is unavailable in this browser. You can select the summary text instead.'); }
+  }
 
-      <div className="field" id="summarizer-upload">
-        <PdfUpload onExtract={extracted => { setText(extracted); setSource("paste"); setNotice("Text extracted from your PDF. Review it, then summarize."); }} />
-      </div>
-
-      <div className="field">
-        <label className="field-label" htmlFor="summarizer-text">Study Notes</label>
-        <textarea
-          id="summarizer-text"
-          placeholder="Paste your study notes here..."
-          value={text}
-          onChange={e => setText(e.target.value)}
-        />
-        <div className="char-count">{text.length} characters</div>
-      </div>
-
-      {error && <p className="error-msg" role="alert">{error}</p>}
-
-      <button className="submit-btn" onClick={handleSubmit} disabled={loading || !text.trim()}>
-        {loading ? "Summarizing..." : "Summarize Notes"}
-      </button>
-      <AiThinking active={loading} label="Preparing your summary…" />
-
-      {result && (
-        <div className="result-box">
-          <div className="summarizer-result-actions">
-            <span className="field-label">YOUR SUMMARY</span>
-            <div><button type="button" className="ghost-btn small" onClick={() => onMenuSelect('copy')}>Copy summary</button><button type="button" className="ghost-btn small" onClick={() => onMenuSelect('clear')}>Start over</button></div>
-          </div>
-          <div className="result-divider">
-            <div className="result-divider-line" />
-            <span className="result-divider-label">Results</span>
-            <div className="result-divider-line" />
-          </div>
-          <div className="result-block">
-            <div className="result-block-label">Summary</div>
-            <p className="result-para">{result.summary}</p>
-          </div>
-          <div className="result-block">
-            <div className="result-block-label">Key Points</div>
-            <ul className="result-list">
-              {(result.key_points || []).map((p, i) => <li key={i}>{p}</li>)}
-            </ul>
-          </div>
-        </div>
-      )}
+  return <div className="study-workspace">
+    <StudyHeader name="AI Summarizer" title="Make it make sense." description="Turn your study notes into a clear summary and key points."/>
+    <div className="sw-columns sw-summary-columns">
+      <StudyPanel title="Your material" eyebrow="01 · Input">
+        <form onSubmit={generate}>
+          <label className="sw-label" htmlFor="summary-notes">Study notes</label>
+          <p className="sw-help" id="summary-help">Paste your notes or extract text from a PDF, then review them here.</p>
+          <textarea id="summary-notes" aria-describedby="summary-help" value={text} disabled={loading || extracting}
+            placeholder="Paste your study notes here…" onChange={e => { setText(e.target.value); setResult(null); setNotice(''); setError(''); }} />
+          <div className="sw-input-meta"><span>{text.length.toLocaleString()} characters</span></div>
+          <PdfPicker onFile={extract} disabled={loading || extracting} label={extracting ? 'Extracting text…' : 'Import PDF text'} error={pdfError}/>
+          <StudyError>{error}</StudyError>
+          <button type="submit" className="sw-primary" disabled={!text.trim() || loading || extracting}>{loading ? 'Generating summary…' : 'Generate summary →'}</button>
+        </form>
+      </StudyPanel>
+      <StudyPanel title={undefined} className="sw-output">
+        {loading ? <StudyFeedback state="loading" title="Finding the key ideas…">Your notes are being summarized.</StudyFeedback>
+          : result ? <>
+            <ResultHeading title="Your summary" resultRef={output}>
+              <button type="button" className="sw-secondary" onClick={copy}>Copy summary</button>
+              <button type="button" className="sw-secondary" onClick={() => { setText(''); setResult(null); setError(''); setNotice(''); }}>Start over</button>
+            </ResultHeading>
+            <StudyProse text={result.summary}/>
+            {result.key_points.length > 0 && <div className="sw-key-points"><h3>Key points</h3><ul>{result.key_points.map((point, i) => <li key={i}><StudyProse text={point}/></li>)}</ul></div>}
+          </> : <StudyFeedback title="Your summary will appear here">Add your notes and generate a summary to review the main ideas.</StudyFeedback>}
+      </StudyPanel>
     </div>
-  );
+    {notice && <p className="sw-notice" role="status">{notice}</p>}
+  </div>;
 }
