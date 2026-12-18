@@ -54,3 +54,13 @@ test('weekly activity deduplicates dates across New Year and settings use the ex
   await screen.findByText(/goals have been saved/);
   expect(profileApi.updateGoals).toHaveBeenCalledWith({default_focus_minutes:25,daily_session_target:2});
 });
+
+test.each([[0,0],[1,1],[9,1],[10,2],[29,2],[30,3],[50,4],[100,5]])('longest streak %i awards exactly %i stickers', async (longest,count) => {
+  profileApi.getProgress.mockResolvedValue({...data,streak:{current:0,longest}});
+  const view=render(page());
+  await screen.findByText(count + ' / 5 earned');
+  view.rerender(page());
+  expect(screen.queryAllByText('✓ Earned')).toHaveLength(count);
+  expect(screen.queryAllByText('Not yet earned')).toHaveLength(5-count);
+  expect(screen.getByLabelText('Rising Star best streak').value).toBe(Math.min(longest,30));
+});

@@ -91,3 +91,12 @@
   .desk-metrics article:not(:first-child) { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between }
   .desk-metrics article:not(:first-child) span { width:100% }
 }
+.desk .sticker-book ul { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px }
+.sticker-book li { display:grid; grid-template-rows:auto auto 1fr auto auto auto; justify-items:center; gap:6px; padding:12px 6px; border-radius:16px; text-align:center; border:2px dashed #aaa4b9; font-size:14px }
+.sticker-book li>div { border-radius:50%; padding:4px; background:var(--tint); display:grid; place-items:center; width:min(100%,102px); aspect-ratio:1 }
+.sticker-book li svg { width:100%; height:auto; filter:drop-shadow(0 3px white) }
+.sticker-book li:nth-child(odd) svg { transform:rotate(-6deg) }
+.sticker-book li.collected { background:var(--tint); border:var(--edge); box-shadow:0 3px var(--cc-ink) }
+.sticker-book .collected b { color:#215141 }
+.sticker-book progress { max-width:86%; min-width:0 }
+@container(max-width:800px){ .desk .sticker-book ul { grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr)) } }

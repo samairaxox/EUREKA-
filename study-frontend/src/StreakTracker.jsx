@@ -1,14 +1,9 @@
+import StickerBook from './workspace/StickerBook';
 import { useMemo } from 'react';
 import { useProgress } from './progress/ProgressContext';
 import { toLocalDateString } from './streak';
 
-const BADGES = [
-  { days: 1, icon: '✨', name: 'Spark', tone: 'spark' },
-  { days: 10, icon: '🔥', name: 'On Fire', tone: 'fire' },
-  { days: 30, icon: '💫', name: 'Rising Star', tone: 'star' },
-  { days: 50, icon: '🏆', name: 'Legend', tone: 'legend' },
-  { days: 100, icon: '🐐', name: 'GOAT', tone: 'goat' },
-];
+
 
 function parseDate(value) {
   const [year, month, day] = value.split('-').map(Number);
@@ -96,27 +91,7 @@ export default function StreakTracker() {
         </div>
       </section>
 
-      <section className="rhythm-badges-section" aria-labelledby="rhythm-badges-title">
-        <div className="rhythm-section-heading">
-          <div>
-            <span className="rhythm-eyebrow">LITTLE WINS, BIG MOMENTUM</span>
-            <h2 id="rhythm-badges-title">Your badges</h2>
-          </div>
-          <span className="rhythm-badge-count">{BADGES.filter(badge => longestStreak >= badge.days).length} / {BADGES.length} earned</span>
-        </div>
-        <div className="rhythm-badge-list">
-          {BADGES.map(badge => {
-            const earned = longestStreak >= badge.days;
-            return (
-              <article key={badge.name} className={`rhythm-badge ${badge.tone}${earned ? ' earned' : ' locked'}`} aria-label={`${badge.name}, day ${badge.days}${earned ? ', earned' : ', locked'}`}>
-                <span className="rhythm-badge-icon" aria-hidden="true">{earned ? badge.icon : '🔒'}</span>
-                <span className="rhythm-badge-name">{badge.name}</span>
-                <span className="rhythm-badge-days">Day {badge.days}</span>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+      <StickerBook longest={longestStreak}/>
     </section>
   );
 }

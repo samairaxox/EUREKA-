@@ -40,7 +40,7 @@ export default function StudyDaysChart({ studyDates, today }) {
   }
 
   return <figure>
-    <ol className="desk-bars">{weeks.map((week,i) => (
+    <ol className="desk-bars" role="img" aria-label={`Study days per week. ${total} study days in total. ${weeks.map(w => w.start + ' · ' + w.count).join(', ')}`}>{weeks.map((week,i) => (
       <li key={week.start} aria-label={`Week of ${week.start}, ${week.count} study days`} title={week.start}>
         <b>{week.count}</b>
         <span style={{height:week.count * 11 + 'px'}}/>
