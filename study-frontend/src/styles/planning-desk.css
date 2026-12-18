@@ -1,0 +1,27 @@
+.planning-desk { display: grid; gap: 18px; }
+.planning-desk .sw-header { margin-bottom: 0; }
+.planning-desk > .sw-panel { border-top: 5px solid var(--cc-yellow); }
+.planning-desk form { display: grid; gap: 7px; }
+.planning-desk form > .sw-help, .planning-desk .sw-picker { margin: 0 0 5px; }
+.planning-desk .sw-primary { margin-top: 7px; }
+.pd-dates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.pd-file { display: flex; align-items: center; justify-content: space-between; gap: 10px; overflow-wrap: anywhere; background: var(--cc-mint); border-radius: var(--cc-radius-sm); padding: 8px 12px; }
+.pd-file span { min-width: 0; }
+.pd-output { min-width: 0; }
+.pd-agenda { display: grid; gap: 18px; }
+.pd-week { min-width: 0; }
+.pd-week h3 { margin: 8px 0; font-size: 1.1rem; color: #4834a5; }
+.pd-days { display: grid; gap: 8px; }
+.pd-day { display: grid; grid-template-columns: minmax(85px, .6fr) minmax(0, 3fr) auto; align-items: start; gap: 12px;
+  border: var(--cc-border); border-left: 4px solid var(--cc-green); border-radius: var(--cc-radius-sm); background: #fff; padding: 12px; }
+.pd-day:nth-child(3n+2) { border-left-color: var(--cc-yellow); }
+.pd-day:nth-child(3n+3) { border-left-color: var(--cc-purple); }
+.pd-day-date, .pd-day-task { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.pd-day-date span, .pd-day-task small { font-size: .85rem; color: var(--cc-muted); }
+.pd-day-task p { margin: 0; white-space: pre-wrap; }
+.pd-duration { border-radius: 20px; background: var(--cc-lavender); color: #4834a5; padding: 4px 9px; font-size: .8rem; font-weight: 750; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .pd-day { grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
+  .pd-day-task { grid-column: 1 / -1; grid-row: 2; }
+  .pd-dates { grid-template-columns: minmax(0,1fr); }
+}
