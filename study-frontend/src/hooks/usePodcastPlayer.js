@@ -32,6 +32,7 @@ export default function usePodcastPlayer(userId) {
   const audioRef = useRef(null), urlRef = useRef(''), speechRef = useRef(null);
   const request = useRef(0), seek = useRef(0), lastSaved = useRef(-1);
   const episodeRef = useRef(null);
+  const removed = useRef(new Set());
 
   const stopEngines = useCallback(() => {
     audioRef.current?.pause();
@@ -51,7 +52,7 @@ export default function usePodcastPlayer(userId) {
     const audio = audioRef;
     // A changed account must never retain the previous account's library.
     request.current++;
-    stopEngines(); clearUrl(); episodeRef.current = null;
+    stopEngines(); clearUrl(); episodeRef.current = null; removed.current.clear();
     setEpisode(null); setLibrary(readPodcastLibrary(key)); setError(''); setOpening(false);
     setPosition({ current: 0, total: 0 }); setSpeechIndex(-1);
     return () => {
@@ -73,7 +74,7 @@ export default function usePodcastPlayer(userId) {
     episodeRef.current = item; setEpisode(item); setSpeechIndex(0); lastSaved.current = -1;
     const start = Number(item.resume_seconds || 0);
     seek.current = start; setPosition({ current: start, total: Number(item.duration_seconds || 0) });
-    if (save) saveItem(item);
+    if (save && item.audio_id) { removed.current.delete(item.audio_id); saveItem(item); }
     if (!item.audio_id) { setOpening(false); return; }
     try {
       const response = await api.get('/podcast/audio/' + encodeURIComponent(item.audio_id), { responseType: 'blob', timeout: 120000 });
@@ -88,6 +89,7 @@ export default function usePodcastPlayer(userId) {
     } finally { if (request.current === token) setOpening(false); }
   }
   function remove(audioId) {
+    removed.current.add(audioId);
     const next = readPodcastLibrary(key).filter(item => item.audio_id !== audioId);
     writeLibrary(key, next); setLibrary(next);
   }
@@ -104,7 +106,7 @@ export default function usePodcastPlayer(userId) {
     setPosition({ current, total });
     const item = episodeRef.current;
     // Persist at most once per second, keeping the original storage format.
-    if (item?.audio_id && Math.floor(current) !== lastSaved.current) {
+    if (item?.audio_id && !removed.current.has(item.audio_id) && Math.floor(current) !== lastSaved.current) {
       lastSaved.current = Math.floor(current);
       const updated = { ...item, resume_seconds: current };
       episodeRef.current = updated; saveItem(updated);

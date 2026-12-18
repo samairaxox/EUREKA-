@@ -77,3 +77,18 @@ test('expired audio leaves a usable transcript and speech fallback', async () =>
   unmount(); expect(cancel).toHaveBeenCalled();
   delete window.speechSynthesis; delete window.SpeechSynthesisUtterance;
 });
+
+test('removing the playing episode keeps it out of the library on subsequent playback updates', async () => {
+  localStorage.setItem('eureka:podcast-library:v1:42', JSON.stringify([episode('a')]));
+  api.get.mockResolvedValue({ data: new Blob(['audio']) });
+  const { container } = render(<Podcast/>);
+  fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+  await screen.findByRole('heading', { name: 'Episode a' });
+  await waitFor(() => expect(container.querySelector('audio')).toBeInTheDocument());
+  const audio = container.querySelector('audio');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Episode a' }));
+  audio.currentTime = 3;
+  fireEvent.timeUpdate(audio);
+  expect(JSON.parse(localStorage.getItem('eureka:podcast-library:v1:42'))).toEqual([]);
+  expect(screen.getByText('No saved episodes yet.')).toBeInTheDocument();
+});
