@@ -123,3 +123,33 @@
 @media(prefers-reduced-motion:no-preference) {
  .pub-stickers span:hover svg { transform:rotate(8deg) translateY(-4px) }
 }
+.pub-entry { padding:20px 4% 48px }
+.pub-entry header { max-width:1120px; margin:auto }
+.pub-auth { width:min(100%,990px); margin:clamp(26px,5vh,68px) auto 0; display:grid; grid-template-columns:1fr 1fr; background:var(--cc-paper); border:var(--edge); border-radius:26px; overflow:hidden; box-shadow:var(--cc-offset) }
+.pub-auth aside { display:grid; align-content:center; background:var(--cc-lavender); padding:8%; text-align:center; border-right:var(--edge) }
+.pub-auth aside h2 { font-size:clamp(36px,3.6vw,50px) }
+.pub-auth section { padding:clamp(24px,4vw,52px); min-width:0; align-self:center }
+.pub-auth h1 { font-size:clamp(32px,3.6vw,44px); margin-bottom:4px }
+.pub-auth fieldset { display:grid; gap:18px; padding:0; margin:0; border:none; min-width:0 }
+.pub-auth label { display:grid; gap:6px; font-weight:750 }
+.pub-auth input { font:inherit; color:var(--cc-ink); background:white; font-weight:500; width:100%; min-width:0; padding:12px; border:1.5px solid #716f7c; border-radius:12px }
+.pub-auth small,.pub-auth .google-unavailable { color:var(--cc-muted); font:500 14px/1.5 var(--cc-font-body) }
+.pub-auth .google-unavailable { background:var(--cc-cream); padding:10px; border-radius:10px; text-align:left }
+.pub-google { margin:12px 0 18px }
+.pub-google-slot { width:100%; display:grid; justify-items:center }
+.pub-password { position:relative; margin-top:6px }
+.pub-password input { padding-right:72px }
+.pub-password button,.pub-switch { color:#5230b2!important; border:none; background:none; min-height:44px; padding:0 4px }
+.pub-password button { position:absolute; right:8px; top:50%; transform:translateY(-50%) }
+.pub-switch:hover { text-decoration:underline }
+.pub-divider { display:flex; align-items:center; gap:10px; margin-bottom:16px; color:var(--cc-muted); font-size:14px }
+.pub-divider::before,.pub-divider::after { content:''; flex:1; border-top:var(--cc-border) }
+.pub-auth [role=alert] { background:var(--cc-peach); color:#8d3023; font-weight:700; padding:12px; border-radius:12px }
+.pub-auth :disabled { cursor:wait; opacity:.75 }
+@media(max-width:760px) {
+ .pub-entry { padding-top:10px }
+ .pub-auth { grid-template-columns:minmax(0,1fr); max-width:480px; margin-top:16px }
+ .pub-auth aside { display:none }
+ .pub-auth section { padding:clamp(16px,5vw,28px) }
+ .pub-auth fieldset { gap:14px }
+}
