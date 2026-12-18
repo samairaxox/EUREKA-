@@ -118,3 +118,29 @@
   .ac-bins section { padding:6px }
   .ac-bins button { min-height:68px }
 }
+.ac-archive { background:#26213f; color:#fff8e7; border:3px solid #19172a; border-radius:24px; text-align:center; overflow:clip; box-shadow:var(--cc-offset) }
+.archive-scene { display:block; width:100%; min-height:140px; object-fit:cover; border-bottom:2px solid #edc27e }
+.archive-desk { display:grid; gap:14px; padding:clamp(12px,3cqi,26px); justify-items:center }
+.archive-desk .ac-row { width:100%; font-weight:700 }
+.archive-desk b { border:1px solid #f3ce8c; padding:4px 9px; border-radius:50%; margin:2px; font-size:14px }
+.archive-desk .active,.arcade .archive-desk button { background:#ffda83; color:#26213f }
+.archive-desk h1 { color:#ffda83; font-size:clamp(28px,5cqi,48px) }
+.archive-desk p { max-width:56ch; line-height:1.4 }
+.archive-note { font:800 clamp(20px,3cqi,28px) var(--cc-font-heading); background:#fff0c9; color:#26213f; padding:16px 24px; border:4px double #986642; border-radius:10px }
+.archive-desk form { display:flex; gap:8px; width:min(100%,370px) }
+.archive-desk input { flex:1; min-width:0 }
+.archive-desk button:disabled { opacity:.7 }
+.arcade .archive-desk .archive-hint { color:#ffda83; box-shadow:none; border:1px solid #ffda83; background:transparent }
+.archive-desk p[role=status] { color:#ffda83; font-weight:700 }
+@container (max-width:500px) {
+  .archive-scene { width:160%; margin-left:-30% }
+  .archive-desk .ac-row { font-size:13px; gap:4px }
+  .archive-desk b { padding:3px 6px }
+}
+.archive-desk { grid-template-columns:minmax(0,1fr) }
+.archive-desk form { min-width:0 }
+.archive-desk input { width:100% }
+@container (max-width:360px) {
+  .archive-note { padding:12px }
+  .archive-desk .ac-row { flex-wrap:wrap }
+}

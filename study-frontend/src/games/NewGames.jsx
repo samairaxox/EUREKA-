@@ -1,3 +1,4 @@
+import ArchiveScene from './ArchiveScene';
 import ArcadeArt from './ArcadeArt';
 import { GameResults } from './GameShell';
 import { useEffect, useState } from 'react';
@@ -5,7 +6,7 @@ import { readBest, saveBest } from './highScores';
 
 const escapeRooms = [
   { room: 'The Observatory', story: 'A storm has locked the observatory. Decode the star chart to open the first door.', clue: 'Multiply the number of sides on a hexagon by 2.', answer: '12', hint: 'A hexagon has six sides.', next: 'The telescope points to a clock. Its hands show 3:15.' },
-  { room: 'The Clockwork Hall', story: 'A brass clock guards the next passage. Find the missing number in its sequence.', clue: '2, 6, 12, 20, 30, ?', answer: '42', hint: 'The gaps grow by two each time.', next: 'A final note reads: “I am an odd prime between 10 and 14.”' },
+  { room: 'The Clockwork Hall', story: 'A brass clock guards the next passage. Find the missing number in its sequence.', clue: '2, 6, 12, 20, 30, ?', answer: '42', hint: 'The gaps grow by two each time.', next: 'The clock stops. A brass key opens the archive.' },
   { room: 'The Archive', story: 'The archive exit is sealed. Solve its final academic riddle.', clue: 'What is the only even prime number?', answer: '2', hint: 'It is the smallest prime.', next: 'The archive door unlocks. You escaped!' },
 ];
 
@@ -22,22 +23,72 @@ const sortPacks = {
   'Energy': { bins: ['Renewable', 'Non-renewable'], cards: [['Wind', 0], ['Coal', 1], ['Solar', 0], ['Natural gas', 1], ['Hydropower', 0], ['Oil', 1], ['Geothermal', 0], ['Uranium', 1]] },
 };
 
-function Instructions({ title, text, onStart, onExit }) {
-  return <div className="new-game-intro"><p className="eyebrow">Eureka game zone</p><h2>{title}</h2><p>{text}</p><div className="new-game-actions"><button className="submit-btn" onClick={onStart}>Start game</button><button className="ghost-btn" onClick={onExit}>Back to Game Zone</button></div></div>;
-}
-function Results({ score, total, best, onReplay, onExit }) {
-  return <div className="new-game-results" role="status"><span aria-hidden="true">✦</span><h2>Challenge complete</h2><p>Your score: <strong>{score}</strong> / {total}</p><p>Best on this device: <strong>{best}</strong></p><div className="new-game-actions"><button className="submit-btn" onClick={onReplay}>Play again</button><button className="ghost-btn" onClick={onExit}>Return to Game Zone</button></div></div>;
-}
+export function DigitalEscape({ onExit }) {
+  const [started, setStarted] = useState(false);
+  const [room, setRoom] = useState(0);
+  const [answer, setAnswer] = useState('');
+  const [hints, setHints] = useState(0);
+  const [feedback, setFeedback] = useState('');
+  const [score, setScore] = useState(0);
+  const [best, setBest] = useState(() => readBest('digital-escape'));
+  const done = room >= escapeRooms.length;
+  const stage = escapeRooms[room];
 
-export function DigitalEscape({ onExit = () => {} }) {
-  const [started, setStarted] = useState(false); const [room, setRoom] = useState(0); const [answer, setAnswer] = useState(''); const [hints, setHints] = useState(0); const [feedback, setFeedback] = useState(''); const [score, setScore] = useState(0); const [best, setBest] = useState(() => readBest('digital-escape'));
-  const done = room >= escapeRooms.length; const stage = escapeRooms[Math.min(room, escapeRooms.length - 1)];
-  useEffect(() => { if (done) setBest(saveBest('digital-escape', score)); }, [done, score]);
-  const restart = () => { setRoom(0); setAnswer(''); setHints(0); setFeedback(''); setScore(0); setStarted(true); };
-  if (!started) return <Instructions title="Digital Escape Rooms" text="Solve three self-checking puzzles, collect each clue, and escape the archive. Hints help when you get stuck; each hint slightly reduces your score." onStart={restart} onExit={onExit} />;
-  if (done) return <Results score={score} total={3} best={best} onReplay={restart} onExit={onExit} />;
-  const submit = event => { event.preventDefault(); if (answer.trim().toLowerCase() === stage.answer.toLowerCase()) { setScore(value => value + Math.max(1, 10 - hints * 2)); setFeedback(stage.next); setRoom(value => value + 1); setAnswer(''); setHints(0); } else setFeedback('That code did not open the lock. Recheck the clue or reveal a hint.'); };
-  return <section className="new-game-play"><div className="new-game-top"><span>Room {room + 1} of {escapeRooms.length}</span><span>Score {score}</span></div><div className="new-game-progress"><span style={{ width: `${(room / escapeRooms.length) * 100}%` }} /></div><p className="eyebrow">{stage.room}</p><h2>{stage.story}</h2><div className="escape-clue">{stage.clue}</div><form onSubmit={submit} className="new-game-answer"><label htmlFor="escape-answer">Your answer</label><input id="escape-answer" value={answer} onChange={event => setAnswer(event.target.value)} autoComplete="off" /><button className="submit-btn" type="submit">Unlock</button></form><button className="ghost-btn" onClick={() => { setHints(value => value + 1); setFeedback(`Hint: ${stage.hint}`); }}>Reveal a hint</button>{feedback && <p role="status" className="new-game-feedback">{feedback}</p>}<button className="new-game-exit" onClick={onExit}>Exit game</button></section>;
+  useEffect(() => {
+    if (done) setBest(saveBest('digital-escape', score));
+  }, [done, score]);
+
+  const restart = () => {
+    setRoom(0);
+    setAnswer('');
+    setHints(0);
+    setFeedback('');
+    setScore(0);
+    setStarted(true);
+  };
+  const submit = event => {
+    event.preventDefault();
+    if (answer.trim().toLowerCase() !== stage.answer.toLowerCase()) {
+      setFeedback('Still locked. Recheck the clue.');
+      return;
+    }
+    setScore(score + Math.max(1, 10 - hints * 2));
+    setFeedback(stage.next);
+    setRoom(room + 1);
+    setAnswer('');
+    setHints(0);
+  };
+
+  if (done) return <GameResults title="You escaped the archive!" score={score} best={best}
+    stats={[[ 'Rooms unlocked', '3 / 3' ], [ 'Points', score + ' / 30' ]]} onReplay={restart} onExit={onExit}/>;
+
+  return <section className="ac-archive">
+    <ArchiveScene room={room}/>
+    {!started ? <div className="archive-desk">
+      <span className="ac-label">The archive · Three locks</span>
+      <h1>Digital Escape Rooms</h1>
+      <p>Solve three puzzles to escape the archive. Each lock is worth ten points. Revealing a hint costs two.</p>
+      <button onClick={restart}>Start game</button>
+    </div> : <div className="archive-desk">
+      <header className="ac-row">
+        <span>Room {room+1} of {escapeRooms.length}</span>
+        <span aria-hidden="true">{escapeRooms.map((r,i) =>
+          <b key={r.room} className={i === room ? 'active' : ''}>{i < room ? '✓' : i+1}</b>)}</span>
+        <span>Score {score}</span>
+      </header>
+      <h1>{stage.room}</h1>
+      <p>{stage.story}</p>
+      <strong className="archive-note">{stage.clue}</strong>
+      <form onSubmit={submit}>
+        <input aria-label="Your answer" placeholder="Enter code" inputMode="numeric" required
+          value={answer} onChange={event => setAnswer(event.target.value)} autoComplete="off"/>
+        <button type="submit" disabled={!answer.trim()}>Unlock</button>
+      </form>
+      {hints ? <p role="status">Hint · {stage.hint}</p> :
+        <button className="archive-hint" onClick={() => setHints(1)}>Reveal a hint (−2 points)</button>}
+      <p role="status">{feedback}</p>
+    </div>}
+  </section>;
 }
 
 function PackSetup({ id, title, children, packs, pack, onChange, onStart }) {

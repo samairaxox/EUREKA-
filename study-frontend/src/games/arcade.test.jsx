@@ -1,6 +1,6 @@
 import LogicDuel from './LogicDuel';
 import SequenceSprint from './SequenceSprint';
-import { MatchingPairs, CategorizationSort } from './NewGames';
+import { DigitalEscape, MatchingPairs, CategorizationSort } from './NewGames';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import AnswerRush from '../AnswerRush';
 import { api } from '../api/client';
@@ -86,4 +86,24 @@ test('sorting ignores the second click of a double click and reports the final c
   expect(screen.getByText(/Salmon belongs/)).toBeInTheDocument();
   click('Play again');
   expect(screen.getByText('Correct 0')).toBeInTheDocument();
+});
+
+test('archive rejects a wrong code, charges for a hint, saves 28 of 30 and resets', () => {
+  render(<DigitalEscape/>);
+  click('Start game');
+  const unlock = code => {
+    fireEvent.change(screen.getByRole('textbox'),{target:{value:code}});
+    click('Unlock');
+  };
+  unlock('1');
+  expect(screen.getByText(/Still locked/)).toBeInTheDocument();
+  click(/Reveal a hint/);
+  unlock('12');
+  expect(screen.getByText('Score 8')).toBeInTheDocument();
+  unlock('42');
+  unlock('2');
+  expect(screen.getByText('28 / 30')).toBeInTheDocument();
+  expect(localStorage.getItem('eureka.best.digital-escape')).toBe('28');
+  click('Play again');
+  expect(screen.getByText('Score 0')).toBeInTheDocument();
 });
