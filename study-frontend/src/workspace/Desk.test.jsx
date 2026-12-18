@@ -1,5 +1,5 @@
 import { ChecklistsCard } from '../components/WorkspaceCards';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { notesApi, checklistsApi } from '../api/workspace';
 import { useAuth } from '../auth/AuthContext';
 import Workspace from './Workspace';
@@ -94,4 +94,32 @@ test('checklist changes are confirmed by the API and reflected after returning h
   jest.spyOn(window,'confirm').mockReturnValue(true);
   click('Delete');
   await screen.findByText(/Create a list/);
+});
+
+test('archive search ignores late active-list responses and restore uses the selected record',async () => {
+  let finish;
+  notesApi.list.mockReturnValueOnce(new Promise(resolve => {finish=resolve;}))
+    .mockResolvedValueOnce([{...note,archived:true,body:'Mendel'}]);
+  notesApi.update.mockResolvedValue(note);
+  render(<Workspace/>);
+  click('Show archived');
+  await screen.findByText('Genetics');
+  await act(async () => finish([]));
+  fill('Search notes','seed');
+  expect(screen.getByText('No matching notes.')).toBeInTheDocument();
+  fill('Search notes','mendel');
+  click('Restore');
+  await screen.findByText('Note restored.');
+  expect(notesApi.update).toHaveBeenCalledWith(1,{archived:false});
+});
+
+test('checklist results from a signed-out account never appear on the next desk',async () => {
+  let finish;
+  checklistsApi.list.mockReturnValueOnce(new Promise(resolve => {finish=resolve;}));
+  const view=render(<Workspace/>);
+  useAuth.mockReturnValue({user:{id:2}});
+  view.rerender(<Workspace/>);
+  await screen.findByText(/Create a list/);
+  await act(async () => finish([{id:1,title:'Private list',progress:{total:0,done:0,percent:0},items:[]}]));
+  expect(screen.queryByText('Private list')).not.toBeInTheDocument();
 });

@@ -40,13 +40,16 @@ export default function StudyDaysChart({ studyDates, today }) {
   }
 
   return <figure>
-    <ol className="desk-bars" role="img" aria-label={`Study days per week. ${total} study days in total. ${weeks.map(w => w.start + ' · ' + w.count).join(', ')}`}>{weeks.map((week,i) => (
+    <ol className="desk-bars" role="img" aria-label={`Study days per week. ${total} study days in total. ${weeks.map(w => w.start + ' · ' + w.count).join(', ')}`}>{weeks.map(week => (
       <li key={week.start} aria-label={`Week of ${week.start}, ${week.count} study days`} title={week.start}>
         <b>{week.count}</b>
         <span style={{height:week.count * 11 + 'px'}}/>
-        <small>{i % 3 === 0 ? week.start.slice(5) : ''}</small>
+
       </li>
     ))}</ol>
+    <div className="desk-axis" aria-hidden="true">
+      {weeks.filter((_,index) => index % 3 === 0).map(week => <small key={week.start}>{week.start.slice(5)}</small>)}
+    </div>
     <figcaption>{total} study {total === 1 ? 'day' : 'days'} in the last {WEEKS} weeks. Weeks start on Sunday.</figcaption>
   </figure>;
 }

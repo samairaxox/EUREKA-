@@ -75,8 +75,9 @@ export default function StreakTracker() {
           </div>
           <div className="rhythm-legend"><span className="rhythm-legend-studied" /> Studied <span className="rhythm-legend-empty" /> No activity</div>
         </div>
+        {!studyDateSet.size && <p>Your first study day will light up here.</p>}
         <div className="rhythm-calendar-scroll" tabIndex={0} aria-label="Scroll study dates" role="region">
-          <div className="rhythm-calendar" role="img" aria-label="Study activity calendar for the last 365 days">
+          <div className="rhythm-calendar" role="img" aria-label={studyDateSet.size + " recorded study days in the last 365 days"}>
             <div className="rhythm-weekday-labels" aria-hidden="true">
               <span /> <span>Mon</span> <span /> <span>Wed</span> <span /> <span>Fri</span> <span />
             </div>

@@ -49,7 +49,7 @@ export default function NoteEditor({ note, onSaved, onCancel }) {
       const saved = note ? await notesApi.update(note.id, payload) : await notesApi.create(payload);
       onSaved(saved);
     } catch (err) {
-      setError(errorMessage(err, 'The note could not be saved. Your text is still here; try again.'));
+      setError(errorMessage(err, 'The note could not be saved. Your text is still here. Try again.'));
     } finally {
       setSaving(false);
     }
@@ -63,7 +63,7 @@ export default function NoteEditor({ note, onSaved, onCancel }) {
         <span>Title</span>
         <input value={title} maxLength={120} onChange={e => setTitle(e.target.value)} required />
       </label>
-      <label >
+      <label>
         <span>Note</span>
         <textarea rows={10} value={body} maxLength={20000} onChange={e => setBody(e.target.value)} />
       </label>

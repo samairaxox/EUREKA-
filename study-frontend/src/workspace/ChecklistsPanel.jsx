@@ -58,8 +58,8 @@ function ChecklistCard({ checklist, onChanged, onError }) {
             {editingId === item.id ? (
               <form className="desk-row" onSubmit={e => { e.preventDefault(); saveEdit(item); }}>
                 <input disabled={busy} value={editText} maxLength={300} onChange={e => setEditText(e.target.value)} aria-label="Item text" autoFocus />
-                <button type="submit"  disabled={busy}>Save</button>
-                <button type="button"  disabled={busy} onClick={() => setEditingId(null)}>Cancel</button>
+                <button type="submit" disabled={busy}>Save</button>
+                <button type="button" disabled={busy} onClick={() => setEditingId(null)}>Cancel</button>
               </form>
             ) : (
               <>
@@ -68,7 +68,7 @@ function ChecklistCard({ checklist, onChanged, onError }) {
                   <span className="desk-check-label">{item.text}</span>
                 </label>
                 <span className="desk-row">
-                  <button type="button"  disabled={busy || editingId !== null} onClick={() => { setEditingId(item.id); setEditText(item.text); }}>Edit</button>
+                  <button type="button" disabled={busy || editingId !== null} onClick={() => { setEditingId(item.id); setEditText(item.text); }}>Edit</button>
                   <button type="button" className="desk-danger" disabled={busy} onClick={() => removeItem(item)}>Remove</button>
                 </span>
               </>
@@ -81,7 +81,7 @@ function ChecklistCard({ checklist, onChanged, onError }) {
       <form className="desk-row" onSubmit={addItem}>
         <input disabled={busy} value={newItem} maxLength={300} placeholder="Add an item" aria-label="New checklist item"
           onChange={e => setNewItem(e.target.value)} />
-        <button type="submit"  disabled={busy || !newItem.trim()}>Add</button>
+        <button type="submit" disabled={busy || !newItem.trim()}>Add</button>
       </form>
     </article>
   );

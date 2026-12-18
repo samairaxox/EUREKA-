@@ -5,7 +5,7 @@ import NoteEditor, { COLORS } from './NoteEditor';
 
 function NotePreview({ note, open, change, busy }) {
   // The workspace API serializes naive UTC timestamps.
-  const date = note.updated_at && new Date(note.updated_at.replace(/(?<!Z)(?<![+-]\d\d:\d\d)$/, 'Z'));
+  const date = note.updated_at && new Date(/[zZ]|[+-]\d\d:\d\d$/.test(note.updated_at) ? note.updated_at : note.updated_at + 'Z');
   return <li style={{ '--paper': COLORS.find(c => c.id === note.color)?.hex || COLORS[0].hex }}>
     <button className="desk-open" onClick={open} disabled={busy}>
       {date && <small>Edited {date.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</small>}

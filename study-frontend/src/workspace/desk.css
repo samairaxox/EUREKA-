@@ -52,8 +52,9 @@
 .desk-banner a { display:none }
 @container(max-width:780px) {
   .desk-banner a { display:block; color:#4732aa; padding:12px 0; font-weight:700 }
-  .desk-banner:has(a) { flex-wrap:wrap }
+  .desk-banner:has(a) { flex-wrap:wrap; gap:0 }
   .desk-banner:has(a) svg { display:none }
+
 }
 @media(prefers-reduced-motion:reduce) { .desk-progress span { transition:none } }
 .desk-profile,.rhythm-tracker { display:grid; gap:20px; grid-template-columns:minmax(0,1fr) }
@@ -75,15 +76,15 @@
 .rhythm-summary>div,.rhythm-section-heading,.rhythm-legend { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between }
 .rhythm-legend { font-size:14px }
 .rhythm-legend span { width:14px; height:14px; border-radius:4px }
-.rhythm-calendar-scroll { overflow-x:auto; padding-bottom:6px }
-.rhythm-calendar { display:grid; grid-template-columns:34px 1fr; gap:8px; min-width:644px }
+.rhythm-calendar-scroll { direction:rtl; overflow-x:auto; padding-bottom:6px }
+.rhythm-calendar { direction:ltr; display:grid; grid-template-columns:34px 1fr; gap:8px; min-width:644px }
 .rhythm-grid,.rhythm-weekday-labels { display:grid; grid-template-rows:repeat(7,14px); grid-auto-flow:column; gap:3px; font-size:12px }
 .rhythm-day,.rhythm-legend-empty { background:#ebe8df; border-radius:3px }
 .rhythm-day.studied,.rhythm-legend-studied { background:var(--cc-purple) }
 .desk-bars { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); align-items:end; margin-top:6px }
 .desk-bars li { display:grid; justify-items:center; gap:4px; font-size:14px }
 .desk-bars span { width:60%; border-radius:6px 6px 0 0; background:var(--cc-purple); border-bottom:2px solid var(--cc-line) }
-.desk-bars small { min-height:24px; white-space:nowrap; justify-self:start }
+.desk-axis { display:grid; grid-template-columns:repeat(4,1fr); padding:6px 0 10px }
 .desk-card figcaption { font-size:14px; color:var(--cc-muted) }
 @container(max-width:720px) {
   .desk-duo,.desk-metrics,.rhythm-summary { grid-template-columns:minmax(0,1fr); gap:10px }
