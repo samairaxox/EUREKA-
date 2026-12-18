@@ -30,7 +30,7 @@ const STUDY_MODES = [
   { id: 'practice-test', name: 'Practice Test', description: 'Timed exam simulation', Component: PracticeTest },
   { id: 'planner', name: 'Study Planner', description: 'Build your revision schedule', Component: Planner },
   { id: 'rag', name: 'PDF Study', description: 'Generate from your own PDF', Component: RagStudy, badge: 'PDF' },
-  { id: 'podcast', name: 'Podcast Mode', description: 'Listen to your notes as a two-host conversation', Component: Podcast },
+  { id: 'podcast', name: 'AI Podcasts', description: 'Listen to your notes as a two-host conversation', Component: Podcast },
 ];
 
 const GAME_MODES = [
