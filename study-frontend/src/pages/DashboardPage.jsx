@@ -64,7 +64,7 @@ export default function DashboardPage() {
   pageRef.current = currentPage;
   const selectedMode = MODES.find(mode => mode.id === currentPage) || MODES[0];
   const ModeComponent = selectedMode.Component;
-  const studyWorkspace = currentPage === 'summarizer' || currentPage === 'rag';
+  const studyWorkspace = ['summarizer', 'rag', 'quiz', 'flashcards', 'practice-test'].includes(currentPage);
 
   // A tool link or a game link selects that screen. A game link always goes through the Radar entry.
   useEffect(() => {

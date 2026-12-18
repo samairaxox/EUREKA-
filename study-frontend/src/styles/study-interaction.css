@@ -14,7 +14,7 @@
 .study-workspace .si-option.is-wrong { background: var(--cc-peach); border-color: #b7624d; }
 .study-workspace .si-option:disabled { cursor: default; opacity: 1; }
 .si-option-tag { font-size: .75rem; font-weight: 800; white-space: nowrap; }
-.si-question { white-space: pre-wrap; overflow-wrap: anywhere; font-size: clamp(1.25rem,2.2vw,1.8rem); line-height: 1.35; margin: 0 0 18px; }
+.si-question { white-space: pre-wrap; overflow-wrap: anywhere; font-size: clamp(1.25rem,2.2vw,1.8rem); line-height: 1.35; margin: 0 0 18px; scroll-margin: 16px 0 90px; }
 .si-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
 .si-actions .sw-primary, .si-actions .sw-secondary { min-height: 44px; }
 .si-quiz-panel { max-width: 850px; margin: 0 auto; border-top: 5px solid var(--cc-yellow); }

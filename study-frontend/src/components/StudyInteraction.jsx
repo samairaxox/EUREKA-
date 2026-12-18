@@ -48,6 +48,6 @@ export function StudyComplete({ title, children }) {
 // Move focus only when the question changes, preserving keyboard orientation.
 export function useQuestionFocus(index, active) {
   const heading = useRef(null);
-  useEffect(() => { if (active) heading.current?.focus({ preventScroll: true }); }, [index, active]);
+  useEffect(() => { if (active) heading.current?.focus(); }, [index, active]);
   return heading;
 }

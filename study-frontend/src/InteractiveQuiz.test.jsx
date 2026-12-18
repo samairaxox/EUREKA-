@@ -44,3 +44,16 @@ test('quiz validates, preserves input on failure, retries and scores once', asyn
   fireEvent.click(screen.getByText('Retry this quiz'));
   expect(screen.getByText('What is a cell?')).toBeInTheDocument();
 });
+
+test('PDF import fills the topic and rejects text over the backend limit', async () => {
+  api.post.mockResolvedValueOnce({ data: { text: 'Cell biology notes' } })
+    .mockResolvedValueOnce({ data: { text: 'x'.repeat(2001) } });
+  render(<Quiz/>);
+  const input = document.querySelector('input[type=file]');
+  const file = new File(['notes'], 'notes.pdf', { type: 'application/pdf' });
+  fireEvent.change(input, { target: { files: [file] } });
+  await waitFor(() => expect(screen.getByLabelText('Topic or notes')).toHaveValue('Cell biology notes'));
+  fireEvent.change(input, { target: { files: [file] } });
+  expect(await screen.findByRole('alert')).toHaveTextContent('2,000-character');
+  expect(screen.getByLabelText('Topic or notes')).toHaveValue('Cell biology notes');
+});

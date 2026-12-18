@@ -19,9 +19,11 @@ export default function Quiz() {
   const busy = useRef(false);
   const recorded = useRef(false);
   const resultRef = useRef(null);
+  const feedbackRef = useRef(null);
   const heading = useQuestionFocus(index, view === 'quiz');
   useResultFocus(view === 'results', resultRef);
   const score = questions.filter((q, i) => answers[i] === q.answer).length;
+  useEffect(() => { if (revealed && view === 'quiz') feedbackRef.current?.focus(); }, [revealed, view]);
 
   async function importPdf(file) {
     if (busy.current) return;
@@ -72,7 +74,7 @@ export default function Quiz() {
   return <div className="study-workspace">
     <StudyHeader name="Quiz" title="Check your understanding." description="Create a focused quiz and learn from each answer."/>
     {view === 'setup' && <div className="sw-columns">
-      <StudyPanel title="Build a quiz" eyebrow="01 · Setup"><form onSubmit={generate}>
+      <StudyPanel title="Build a quiz" eyebrow="01 · Setup"><form onSubmit={generate} noValidate>
         <label className="sw-label" htmlFor="quiz-topic">Topic or notes</label>
         <textarea id="quiz-topic" value={topic} maxLength={2000} disabled={loading || extracting} onChange={e => setTopic(e.target.value)} placeholder="Enter a topic or paste notes…"/>
         <p className="sw-help">Use text from your notes or PDF to guide the questions.</p>
@@ -90,7 +92,7 @@ export default function Quiz() {
       <h2 className="si-question" tabIndex={-1} ref={heading}>{question.question}</h2>
       <AnswerOptions options={question.options} selected={answers[index]} revealed={revealed} answer={question.answer}
         onSelect={option => { if (!revealed) setAnswers(old => ({ ...old, [index]: option })); }}/>
-      {revealed && <div className={'si-feedback' + (answers[index] === question.answer ? '' : ' incorrect')} role="status">
+      {revealed && <div className={'si-feedback' + (answers[index] === question.answer ? '' : ' incorrect')} role="status" tabIndex={-1} ref={feedbackRef}>
         <strong>{answers[index] === question.answer ? '✓ Correct' : '× Incorrect'}</strong>
         {answers[index] !== question.answer && <p>Correct answer: {question.answer}</p>}
         {question.explanation && <p>{question.explanation}</p>}
@@ -103,7 +105,7 @@ export default function Quiz() {
       <div ref={resultRef} tabIndex={-1}><StudyComplete title="Quiz complete">Review your answers and keep practicing.</StudyComplete></div>
       <ResultMetrics items={[{ label: 'Score', value: score + ' / ' + questions.length }, { label: 'Correct', value: score },
         { label: 'Incorrect', value: questions.length - score }, { label: 'Accuracy', value: Math.round(score / questions.length * 100) + '%' }]}/>
-      <div className="si-actions"><button className="sw-secondary" onClick={() => { setIndex(0); setAnswers({}); setRevealed(false); recorded.current = false; setView('quiz'); }}>Retry this quiz</button>
+      <div className="si-actions"><button className="sw-secondary" onClick={() => { setIndex(0); setAnswers({}); setRevealed(false); setView('quiz'); }}>Retry this quiz</button>
         <button className="sw-primary" onClick={() => setView('setup')}>Generate another quiz</button></div>
       <h2>Question review</h2>
       {questions.map((q, i) => <article className="si-review" key={i}><h3>{i + 1}. {q.question}</h3>
