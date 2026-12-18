@@ -26,7 +26,7 @@
 .pub-tag { display:inline-block; padding:5px 12px; border:var(--edge); background:var(--cc-yellow); font-weight:800; border-radius:30px; font-size:13px; letter-spacing:.045em }
 .public-club .cc-scene { width:100% }
 .pub-art { position:relative; pointer-events:none; animation:pub-arrive .5s ease-out }
-.pub-art .cc-art { position:absolute; width:26%; top:22%; right:0; transform:rotate(12deg); z-index:2 }
+.pub-art .cc-art { position:absolute; height:auto; width:26%; top:22%; right:0; transform:rotate(12deg); z-index:2 }
 .pub-art .cc-art:last-child { left:1%; top:12%; transform:rotate(-12deg) }
 @keyframes pub-arrive { from { opacity:0; transform:translateY(10px) } }
 @media(max-width:960px) {
@@ -96,8 +96,30 @@
  .pub-games { grid-template-columns:1fr 1fr }
  .pub-games a:last-child { grid-column:1/-1 }
  .pub-games a:last-child svg { max-width:180px }
- .pub-art .cc-art { height:auto }
+
 }
 @media(prefers-reduced-motion:reduce) {
  .pub-tools a:hover,.pub-games a:hover { transform:none }
+}
+.pub-desk { display:grid; grid-template-columns:1fr 1fr; gap:6%; align-items:center }
+.pub-desk a { display:inline-block; color:#5334af; padding:14px 0 }
+.pub-desk p { font-size:18px }
+.pub-desk figure { background:var(--cc-mint); border:var(--edge); padding:24px; border-radius:24px; display:grid; gap:20px; justify-items:center }
+.pub-desk figcaption { font-weight:750 }
+.pub-paper { padding:22px; border:var(--edge); background:var(--cc-paper); border-radius:10px; width:min(100%,370px); transform:rotate(-2deg); box-shadow:5px 5px var(--cc-yellow),7px 7px var(--cc-ink) }
+.pub-paper p { font-size:16px; margin:10px 0; border-bottom:var(--cc-border); padding-bottom:10px }
+.pub-stickers { display:flex; justify-content:center; width:100% }
+.pub-stickers span { width:20%; max-width:84px }
+.pub-stickers svg { display:block; width:100%; height:auto; transition:transform .18s }
+.pub-end { border:var(--edge); background:var(--cc-lavender); border-radius:26px; text-align:center; padding:36px 20px; box-shadow:var(--cc-offset) }
+.pub-footer { display:flex; align-items:center; flex-wrap:wrap; gap:6px 24px; padding:36px 0 }
+.pub-footer strong { margin-right:auto; font:800 24px var(--cc-font-heading) }
+.pub-footer a { padding:10px 0 }
+@media(max-width:760px) {
+ .pub-desk { grid-template-columns:1fr; gap:12px }
+ .pub-desk figure { padding:14px }
+ .pub-footer strong { width:100% }
+}
+@media(prefers-reduced-motion:no-preference) {
+ .pub-stickers span:hover svg { transform:rotate(8deg) translateY(-4px) }
 }

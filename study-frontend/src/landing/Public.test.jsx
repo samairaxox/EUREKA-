@@ -31,3 +31,14 @@ test('authenticated landing links bypass onboarding',()=>{
   for(const link of screen.getAllByRole('link',{name:'Open dashboard'})) expect(link).toHaveAttribute('href','/app');
   expect(screen.queryByText('Sign in')).not.toBeInTheDocument();
 });
+
+test('desk and closing links point to real destinations and examples are labelled',()=>{
+  landing();
+  expect(screen.getByText(/Example notebook/)).toBeInTheDocument();
+  expect(screen.getByRole('link',{name:/Open the study desk/})).toHaveAttribute('href','/app?tool=workspace');
+  expect(screen.getByRole('link',{name:/Get started with EUREKA/})).toHaveAttribute('href','/signin?mode=register');
+  for (const link of screen.getAllByRole('link')) {
+    const href = link.getAttribute('href');
+    if (href.startsWith('#')) expect(document.getElementById(href.slice(1))).toBeTruthy();
+  }
+});

@@ -2,13 +2,11 @@ import PublicHeader, { StartLink } from '../landing/PublicHeader';
 import EukiScene from '../components/EukiScene';
 import CuriosityIllustration from '../components/CuriosityIllustration';
 import { Toolkit, FocusPreview, ArcadePreview } from '../landing/Showcases';
-import { Link } from 'react-router-dom';
+import DeskPreview, { PublicFooter } from '../landing/DeskPreview';
 import { useAuth } from '../auth/AuthContext';
 export default function LandingPage() {
   const { status } = useAuth();
   const signedIn = status === 'authenticated';
-  const primaryTo = signedIn ? '/app' : '/signin?mode=register';
-  const workspaceState = { from: '/app' };
 
   return (
     <div className="cc-shell public-club">
@@ -30,15 +28,10 @@ export default function LandingPage() {
         <Toolkit/>
         <FocusPreview/>
         <ArcadePreview/>
-        <section className="landing-cta" aria-labelledby="cta-title">
-          <div className="cta-decoration" aria-hidden="true">✳</div>
-          <p className="eyebrow">YOUR NEXT CHAPTER STARTS HERE</p>
-          <h2 id="cta-title" className="cta-title">Ready when<br /><em>you are.</em></h2>
-          <Link to={primaryTo} state={signedIn ? workspaceState : undefined} className="hero-primary cta-button">{signedIn ? 'Open your workspace' : 'Get started with EUREKA'} <span aria-hidden="true">↗</span></Link>
-        </section>
+        <DeskPreview signedIn={signedIn}/>
       </main>
-
-      <footer className="landing-footer"><Link to="/" className="landing-wordmark small">EUREKA<span className="brand-period">.</span></Link><span>Make learning make sense.</span><a href="#hero-title">Back to top ↑</a></footer></div>
+      <PublicFooter/>
+      </div>
     </div>
   );
 }
