@@ -1,0 +1,52 @@
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('../assets/fonts/bricolage-grotesque.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Sans';
+  src: url('../assets/fonts/dm-sans.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+/* Scoped to the Curiosity Club shell so legacy study pages retain their styles. */
+.cc-shell {
+  --cc-cream: #fff8e7;
+  --cc-ink: #292b35;
+  --cc-purple: #6851d5;
+  --cc-yellow: #ffd45c;
+  --cc-coral: #f18d79;
+  --cc-green: #68bea2;
+  --cc-paper: #fffefa;
+  --cc-muted: #62636f;
+  --cc-line: #e4dfd4;
+  --cc-lavender: #eee9ff;
+  --cc-mint: #e1f4eb;
+  --cc-peach: #ffebe2;
+  --cc-font-body: 'DM Sans', 'Segoe UI', sans-serif;
+  --cc-font-heading: 'Bricolage Grotesque', 'Segoe UI', sans-serif;
+  --cc-space-1: .25rem;
+  --cc-space-2: .5rem;
+  --cc-space-3: .75rem;
+  --cc-space-4: 1rem;
+  --cc-space-6: 1.5rem;
+  --cc-space-8: 2rem;
+  --cc-space-12: 3rem;
+  --cc-radius-sm: 10px;
+  --cc-radius: 18px;
+  --cc-radius-lg: 26px;
+  --cc-border: 1px solid var(--cc-line);
+  --cc-shadow: 0 3px 10px rgba(41,43,53,.06);
+  --cc-offset: 3px 3px 0 var(--cc-ink);
+  --cc-motion: 180ms;
+  --cc-focus: 3px solid var(--cc-purple);
+  --cc-mobile: 768px;
+  --cc-sidebar: 1024px;
+  font-family: var(--cc-font-body);
+  color: var(--cc-ink);
+  font-variant-numeric: tabular-nums;
+}
+
