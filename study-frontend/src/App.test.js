@@ -36,8 +36,8 @@ function renderWithProviders(ui, route = '/') {
 test('landing page presents EUREKA and a clear call to action', async () => {
   renderWithProviders(<LandingPage />);
   expect(screen.getByRole('link', { name: 'EUREKA home' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { level: 1, name: /Make learning make sense\./i })).toBeInTheDocument();
-  expect(screen.getByText(/Six focused tools, built around how you learn/)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: /Big ideas.*Little Eureka.*moments\./i })).toBeInTheDocument();
+  expect(screen.getByText(/Your AI study companion/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Build your study space/i })).toHaveAttribute('href', '/signin?mode=register');
   expect(screen.getAllByRole('link', { name: /Sign in/i }).every(link => link.getAttribute('href') === '/signin')).toBe(true);
 });
