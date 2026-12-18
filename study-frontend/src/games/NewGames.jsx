@@ -94,14 +94,65 @@ export function MatchingPairs({ onExit = () => {} }) {
   </section>;
 }
 
-export function CategorizationSort({ onExit = () => {} }) {
-  const [topic, setTopic] = useState('Living things'); const [items, setItems] = useState([]); const [index, setIndex] = useState(0); const [score, setScore] = useState(0); const [feedback, setFeedback] = useState(''); const [started, setStarted] = useState(false); const [best, setBest] = useState(() => readBest('categorization-sort')); const [dragged, setDragged] = useState(null);
-  const pack = sortPacks[topic]; const done = started && index >= items.length;
-  useEffect(() => { if (done) setBest(saveBest('categorization-sort', score)); }, [done, score]);
-  const start = () => { setItems([...pack.cards].sort(() => Math.random() - .5)); setIndex(0); setScore(0); setFeedback(''); setStarted(true); };
-  const classify = bin => { if (!started || done) return; const correct = items[index][1] === bin; setScore(value => value + (correct ? 1 : 0)); setFeedback(correct ? 'Correct classification!' : `Not quite. ${items[index][0]} belongs in “${pack.bins[items[index][1]]}”.`); setIndex(value => value + 1); };
-  if (!started) return <div className="new-game-intro"><p className="eyebrow">Sort and classify</p><h2>Categorization Sorting</h2><p>Drag each concept into its category. Prefer a keyboard? Select a category with the buttons instead.</p><label className="pack-select">Topic pack<select value={topic} onChange={event => setTopic(event.target.value)}>{Object.keys(sortPacks).map(name => <option key={name}>{name}</option>)}</select></label><div className="new-game-actions"><button className="submit-btn" onClick={start}>Start game</button><button className="ghost-btn" onClick={onExit}>Back to Game Zone</button></div></div>;
-  if (done) return <Results score={score} total={items.length} best={best} onReplay={start} onExit={onExit} />;
-  const current = items[index];
-  return <section className="new-game-play"><div className="new-game-top"><span>{topic} · Card {index + 1} of {items.length}</span><span>Correct {score}</span></div><div className="new-game-progress"><span style={{ width: `${(index / items.length) * 100}%` }} /></div><div className="sort-card" draggable onDragStart={event => { setDragged(index); event.dataTransfer.setData('text/plain', String(index)); }} onDragEnd={() => setDragged(null)}>{current[0]}</div><div className="sort-bins">{pack.bins.map((bin, binIndex) => <div key={bin} className="sort-bin" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (dragged !== null) classify(binIndex); setDragged(null); }}><h3>{bin}</h3><button className="submit-btn" onClick={() => classify(binIndex)}>Place here</button></div>)}</div>{feedback && <p role="status" className="new-game-feedback">{feedback}</p>}<button className="new-game-exit" onClick={onExit}>Exit game</button></section>;
+export function CategorizationSort({ onExit }) {
+  const [topic, setTopic] = useState('Living things');
+  const [items, setItems] = useState([]);
+  const [answers, setAnswers] = useState([]);
+  const [best, setBest] = useState(() => readBest('categorization-sort'));
+  const [dragged, setDragged] = useState(null);
+  const pack = sortPacks[topic];
+  const index = answers.length;
+  const done = items.length > 0 && index === items.length;
+  const score = answers.filter((bin,i) => items[i][1] === bin).length;
+  const last = items[index-1];
+  const feedback = last && (last[1] === answers[index-1]
+    ? 'Correct! ' + last[0] + ' → ' + pack.bins[last[1]]
+    : 'Not quite. ' + last[0] + ' belongs in “' + pack.bins[last[1]] + '”.');
+
+  useEffect(() => {
+    if (done) setBest(saveBest('categorization-sort', score));
+  }, [done, score]);
+
+  const start = () => {
+    setItems([...pack.cards].sort(() => Math.random() - .5));
+    setAnswers([]);
+    setDragged(null);
+  };
+  const classify = bin => {
+    setDragged(null);
+    setAnswers(previous => previous.length === index ? [...previous, bin] : previous);
+  };
+  if (!items.length) return <PackSetup id="categorization-sort" title="Categorization Sorting"
+    packs={sortPacks} pack={topic} onChange={setTopic} onStart={start}>
+    Drag each concept into its category or choose a bin with a tap, click or keyboard. Each correct choice earns one point.
+  </PackSetup>;
+  if (done) return <GameResults title="Sorting complete" score={score} best={best}
+    stats={[[topic, score + ' / ' + items.length], ['Last card', feedback]]} onReplay={start} onExit={onExit}/>;
+
+  return <section className="ac-panel ac-lab">
+    <header className="ac-row"><b>{topic}</b><strong>Card {index + 1} of {items.length}</strong><b>Correct {score}</b></header>
+    <progress aria-label="Cards sorted" value={index} max={items.length}/>
+    <h1>Sorting Laboratory</h1>
+    <div role="status">
+      <p>{feedback || 'Drag the card or choose a bin.'}</p>
+      <div className="ac-sample" draggable onDragStart={event => {
+        setDragged(index);
+        event.dataTransfer.setData('text/plain', String(index));
+        event.dataTransfer.effectAllowed = 'move';
+      }} onDragEnd={() => setDragged(null)}>
+        <small className="ac-label">Unsorted</small>{items[index][0]}
+      </div>
+    </div>
+    <div className="ac-bins">{pack.bins.map((bin,i) =>
+      <section key={bin} onDragOver={event => event.preventDefault()} onDrop={event => {
+        event.preventDefault();
+        if (dragged === index && event.dataTransfer.getData('text/plain') === String(index)) classify(i);
+      }}>
+        <button aria-label={'Place in ' + bin} onClick={event => {
+          if (event.detail < 2) classify(i);
+        }}>{bin} ↓</button>
+        {items.slice(0,index).map(([label,correct],j) => correct === i &&
+          <span key={label}>{answers[j] === correct ? '✓ ' : '↪ '}{label}</span>)}
+      </section>)}</div>
+  </section>;
 }

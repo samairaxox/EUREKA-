@@ -1,5 +1,6 @@
+import LogicDuel from './LogicDuel';
 import SequenceSprint from './SequenceSprint';
-import { MatchingPairs } from './NewGames';
+import { MatchingPairs, CategorizationSort } from './NewGames';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import AnswerRush from '../AnswerRush';
 import { api } from '../api/client';
@@ -56,4 +57,33 @@ test('matching locks two wrong cards for 850ms and stops the clock after six pai
   advance(3000);
   click('Play again');
   expect(screen.getByText(/0 moves/)).toBeInTheDocument();
+});
+
+test('Logic Duel locks answers and completes after ten timeouts without negative scores', () => {
+  render(<LogicDuel/>);
+  click('Start game');
+  for(let i=0;i<10;i++) {
+    advance(30000);
+    fireEvent.keyDown(window,{key:'1'});
+    expect(screen.getByText(/Time is up/)).toBeInTheDocument();
+    advance(1100);
+  }
+  expect(screen.getByText('10')).toBeInTheDocument();
+  click('Play again');
+  expect(screen.getByText('Question 1 of 10')).toBeInTheDocument();
+});
+
+test('sorting ignores the second click of a double click and reports the final correction', () => {
+  jest.spyOn(Math,'random').mockReturnValue(.9);
+  render(<CategorizationSort/>);
+  click('Start game');
+  const mammal = screen.getByRole('button',{name:'Place in Mammal'});
+  fireEvent.click(mammal,{detail:1});
+  fireEvent.click(mammal,{detail:2});
+  expect(screen.getByText('Card 2 of 8')).toBeInTheDocument();
+  for(let i=1;i<8;i++) fireEvent.click(mammal);
+  expect(screen.getByText('4 / 8')).toBeInTheDocument();
+  expect(screen.getByText(/Salmon belongs/)).toBeInTheDocument();
+  click('Play again');
+  expect(screen.getByText('Correct 0')).toBeInTheDocument();
 });

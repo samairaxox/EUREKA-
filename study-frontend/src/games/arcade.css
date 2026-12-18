@@ -85,3 +85,36 @@
 @container (max-width:330px) {
   .ac-deck { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
+.arcade .ac-duel { background:var(--cc-mint); display:grid; gap:16px; justify-items:center }
+.puzzle-hud,.puzzle-clock { display:flex; align-items:center; justify-content:space-between; width:100%; gap:8px; font-weight:800; flex-wrap:wrap }
+.puzzle-level { background:var(--accent); border-radius:22px; padding:5px 14px; text-transform:capitalize }
+.puzzle-clock-track { flex:1; height:12px; background:white; border:var(--edge); border-radius:12px; overflow:hidden }
+.puzzle-clock-track span { display:block; height:100%; background:#22806b; transform-origin:left }
+.puzzle-clock-text { min-width:58px; font-size:22px; min-height:28px }
+.puzzle-prompt { width:100%; border:var(--edge); border-radius:16px; padding:clamp(16px,4cqi,42px); background:radial-gradient(#d2e5dc 1px,transparent 1px) 0 0/16px 16px,var(--cc-paper); font:800 clamp(22px,4cqi,34px)/1.25 var(--cc-font-heading) }
+.puzzle-prompt div { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:18px }
+.puzzle-prompt b { border:var(--edge); border-radius:10px; padding:6px 10px; background:var(--accent) }
+.puzzle-prompt b:last-child { background:var(--cc-yellow) }
+.puzzle-options,.ac-bins { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-bottom:10px }
+.arcade .puzzle-option { display:flex; align-items:center; gap:12px; font-size:20px; min-height:64px }
+.puzzle-option-key { background:var(--cc-mint); border:1px solid; border-radius:6px; padding:4px 8px; font-size:14px }
+.arcade .puzzle-option.is-right { background:var(--accent) }
+.arcade .puzzle-option.is-wrong { background:#ffb598 }
+.puzzle-feedback { font-weight:800 }
+.ac-lab .ac-row { flex-wrap:wrap }
+.ac-lab progress { display:block; margin:14px 0 24px; width:100%; accent-color:#3265bc }
+.ac-lab p { margin:12px 0; font-weight:700 }
+.ac-sample { display:grid; gap:8px; width:min(100%,340px); margin:22px auto 32px; padding:22px 10px; background:white; border:var(--edge); border-radius:16px; box-shadow:0 6px var(--accent),0 8px var(--cc-ink); font:800 clamp(24px,4cqi,36px) var(--cc-font-heading); cursor:grab }
+.ac-sample:active { cursor:grabbing; outline:3px dashed var(--cc-purple) }
+.ac-bins section { border:2px dashed #34537a; border-radius:18px; padding:10px; min-height:150px; background:#b8ecda }
+.ac-bins section+section { background:#ffe4a9 }
+.ac-bins section:is(:hover,:focus-within) { border-style:solid; outline:3px solid #3679bc }
+.ac-bins button { width:100%; padding:10px 4px }
+.ac-bins span { display:inline-block; margin:12px 4px 0; background:var(--cc-paper); border-radius:12px; padding:5px 8px; font-weight:700 }
+@container (max-width:500px) {
+  .puzzle-options { grid-template-columns:1fr; gap:10px }
+  .arcade .puzzle-option { min-height:46px; font-size:16px }
+  .ac-bins { gap:8px }
+  .ac-bins section { padding:6px }
+  .ac-bins button { min-height:68px }
+}
