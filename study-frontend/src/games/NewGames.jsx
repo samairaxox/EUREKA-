@@ -1,3 +1,5 @@
+import ArcadeArt from './ArcadeArt';
+import { GameResults } from './GameShell';
 import { useEffect, useState } from 'react';
 import { readBest, saveBest } from './highScores';
 
@@ -38,16 +40,58 @@ export function DigitalEscape({ onExit = () => {} }) {
   return <section className="new-game-play"><div className="new-game-top"><span>Room {room + 1} of {escapeRooms.length}</span><span>Score {score}</span></div><div className="new-game-progress"><span style={{ width: `${(room / escapeRooms.length) * 100}%` }} /></div><p className="eyebrow">{stage.room}</p><h2>{stage.story}</h2><div className="escape-clue">{stage.clue}</div><form onSubmit={submit} className="new-game-answer"><label htmlFor="escape-answer">Your answer</label><input id="escape-answer" value={answer} onChange={event => setAnswer(event.target.value)} autoComplete="off" /><button className="submit-btn" type="submit">Unlock</button></form><button className="ghost-btn" onClick={() => { setHints(value => value + 1); setFeedback(`Hint: ${stage.hint}`); }}>Reveal a hint</button>{feedback && <p role="status" className="new-game-feedback">{feedback}</p>}<button className="new-game-exit" onClick={onExit}>Exit game</button></section>;
 }
 
+function PackSetup({ id, title, children, packs, pack, onChange, onStart }) {
+  return <section className="ac-panel ac-pack">
+    <ArcadeArt id={id}/>
+    <h1>{title}</h1>
+    <p>{children}</p>
+    <label>Topic pack <select value={pack} onChange={e => onChange(e.target.value)}>
+      {Object.keys(packs).map(name => <option key={name}>{name}</option>)}
+    </select></label>
+    <button className="ac-primary" onClick={onStart}>Start game</button>
+  </section>;
+}
+
 export function MatchingPairs({ onExit = () => {} }) {
   const [pack, setPack] = useState('Science'); const [cards, setCards] = useState([]); const [selected, setSelected] = useState([]); const [moves, setMoves] = useState(0); const [seconds, setSeconds] = useState(0); const [started, setStarted] = useState(false); const [best, setBest] = useState(() => readBest('matching-pairs'));
   const matched = cards.filter(card => card.matched).length / 2; const done = started && cards.length > 0 && matched === cards.length / 2;
   useEffect(() => { if (!started || done) return undefined; const timer = window.setInterval(() => setSeconds(value => value + 1), 1000); return () => window.clearInterval(timer); }, [started, done]);
   useEffect(() => { if (done) setBest(saveBest('matching-pairs', Math.max(1, 1000 - moves * 25 - seconds))); }, [done, moves, seconds]);
   const start = () => { const shuffled = packs[pack].flatMap(([term, definition], pair) => [{ id: `${pair}-a`, pair, text: term }, { id: `${pair}-b`, pair, text: definition }]).sort(() => Math.random() - .5); setCards(shuffled); setSelected([]); setMoves(0); setSeconds(0); setStarted(true); };
-  const flip = id => { if (selected.length === 2) return; const card = cards.find(item => item.id === id); if (!card || card.matched || selected.includes(id)) return; const next = [...selected, id]; setSelected(next); if (next.length === 2) { setMoves(value => value + 1); const [first, second] = next.map(key => cards.find(item => item.id === key)); if (first.pair === second.pair) { setCards(value => value.map(item => item.pair === first.pair ? { ...item, matched: true } : item)); setSelected([]); } else window.setTimeout(() => setSelected([]), 850); } };
-  if (!started) return <div className="new-game-intro"><p className="eyebrow">Memory grid</p><h2>Matching Pairs</h2><p>Find the term and definition pairs. Match all six pairs in as few moves as you can.</p><label className="pack-select">Study pack<select value={pack} onChange={event => setPack(event.target.value)}>{Object.keys(packs).map(name => <option key={name}>{name}</option>)}</select></label><div className="new-game-actions"><button className="submit-btn" onClick={start}>Start game</button><button className="ghost-btn" onClick={onExit}>Back to Game Zone</button></div></div>;
-  if (done) return <Results score={Math.max(1, 1000 - moves * 25 - seconds)} total={1000} best={best} onReplay={start} onExit={onExit} />;
-  return <section className="new-game-play"><div className="new-game-top"><span>{pack} · {matched} / 6 pairs</span><span>{moves} moves · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</span></div><div className="memory-grid">{cards.map(card => { const face = card.matched || selected.includes(card.id); return <button key={card.id} className={`memory-card${face ? ' is-face-up' : ''}${card.matched ? ' is-matched' : ''}`} onClick={() => flip(card.id)} aria-label={face ? card.text : 'Face-down card'} aria-pressed={face} disabled={card.matched}>{face ? card.text : '?'}</button>; })}</div><button className="new-game-exit" onClick={onExit}>Exit game</button></section>;
+  // Only mismatched cards remain selected together. Cancel the reveal on exit.
+  useEffect(() => {
+    if (selected.length !== 2) return;
+    const timer = setTimeout(() => setSelected([]), 850);
+    return () => clearTimeout(timer);
+  }, [selected]);
+
+  const flip = card => {
+    if (selected.length === 2 || card.matched || selected.includes(card.id)) return;
+    const first = cards.find(item => item.id === selected[0]);
+    if (!first) return setSelected([card.id]);
+    setMoves(value => value + 1);
+    if (first.pair !== card.pair) return setSelected([first.id, card.id]);
+    setCards(value => value.map(item => item.pair === card.pair ? { ...item, matched: true } : item));
+    setSelected([]);
+  };
+
+  if (!started) return <PackSetup id="matching-pairs" title="Matching Pairs" packs={packs} pack={pack} onChange={setPack} onStart={start}>
+    Find six terms and their definitions. Each move costs 25 points and each second costs one.
+  </PackSetup>;
+  if (done) return <GameResults title="All six pairs found!" score={Math.max(1, 1000 - moves * 25 - seconds)}
+    stats={[[pack, '6 pairs'], ['Moves', moves], ['Time', seconds + 's']]} best={best} onReplay={start} onExit={onExit}/>;
+
+  return <section className="ac-panel ac-table">
+    <header className="ac-row"><h1>Matching Pairs</h1><strong>{moves} moves · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</strong></header>
+    <p role="status">{pack} · {matched} / 6 pairs · {selected.length === 2 ? 'Try another pair' : selected.length ? 'Find its match' : 'Choose a card'}</p>
+    <div className="ac-deck">{cards.map((card,i) => {
+      const face = card.matched || selected.includes(card.id);
+      return <button key={card.id} onClick={() => flip(card)} aria-label={face ? card.text : 'Face-down card ' + (i+1)}
+        aria-pressed={face} disabled={card.matched} aria-disabled={card.matched || selected.length === 2}>
+        {face ? <span>{card.matched && '✓ '}{card.text}</span> : <b aria-hidden="true">✦</b>}
+      </button>;
+    })}</div>
+  </section>;
 }
 
 export function CategorizationSort({ onExit = () => {} }) {

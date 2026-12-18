@@ -16,7 +16,7 @@
 .ac-player { display:inline-grid; position:relative; flex:none }
 .ac-player svg+svg { position:absolute; inset:0; width:100% }
 .ac-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:20px }
-.ac-grid article,.arcade .ac-panel,.arcade .game-results,.arcade .game-intro { background:var(--cc-paper); border:var(--edge); border-radius:var(--cc-radius); box-shadow:var(--cc-offset); overflow:hidden }
+.ac-grid article,.arcade .ac-panel,.arcade .game-results,.arcade .ac-intro { background:var(--cc-paper); border:var(--edge); border-radius:var(--cc-radius); box-shadow:var(--cc-offset); overflow:hidden }
 .ac-grid article,.ac-grid article>div { display:flex; flex-direction:column }
 .ac-grid article>div { padding:16px; flex:1; gap:6px }
 .ac-grid h2 { font-size:24px }
@@ -35,7 +35,7 @@
 .arcade .ac-back { border:0; background:none; box-shadow:none; padding:0; color:var(--cc-purple); margin-bottom:8px }
 .arcade .ac-back:enabled:hover { box-shadow:none; text-decoration:underline }
 .arcade[data-game]:not([data-game="game-zone"]) { max-width:920px; margin:auto }
-.arcade .ac-panel,.arcade .game-results,.arcade .game-intro { padding:clamp(14px,4cqi,36px); background:var(--wash); text-align:center }
+.arcade .ac-panel,.arcade .game-results,.arcade .ac-intro { padding:clamp(14px,4cqi,36px); background:var(--wash); text-align:center }
 .arcade .game-actions { justify-content:center; flex-wrap:wrap; margin-top:20px }
 .arcade .game-results { display:grid; justify-items:center; gap:12px }
 .arcade .game-results h2,.arcade .ac-panel h1 { font-size:clamp(26px,5cqi,44px) }
@@ -51,4 +51,37 @@
 @media (prefers-reduced-motion:reduce) {
   .arcade *, .arcade *::before, .arcade *::after { animation:none!important; transition:none!important }
   .arcade button:enabled:is(:hover,:active) { transform:none }
+}
+.arcade .ac-pack { display:grid; justify-items:center; gap:20px }
+.arcade .ac-intro { display:grid; grid-template-columns:1fr 2fr; align-items:center; gap:22px; text-align:left }
+.ac-intro .ac-art { border-radius:16px; height:250px }
+.ac-intro h2 { font-size:36px; margin:8px 0 }
+.ac-intro h3 { margin-top:16px }
+.ac-intro ul { padding-left:20px; margin:8px 0 }
+.arcade .ac-sprint { background:#262139; color:white; display:grid; gap:12px; justify-items:center }
+.pulse-hud { display:flex; width:100%; justify-content:space-around; flex-wrap:wrap; gap:8px; font-weight:700 }
+.pulse-hud span:last-child,.pulse-status { color:var(--cc-yellow); font-weight:800; font-size:18px }
+.pulse-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; width:min(100%,448px); margin-bottom:12px }
+.arcade .pulse-tile { position:relative; display:grid; place-content:center; justify-items:center; gap:10px; height:clamp(104px,21vh,184px); border:2px solid #b8a9ff; border-radius:22px; background:#5844ad; color:white; box-shadow:0 6px #150f2e }
+.arcade .pulse-tile:disabled { background:#403464 }
+.arcade .pulse-tile.is-lit,.arcade .pulse-tile:enabled:active { background:var(--cc-yellow); color:var(--cc-ink); box-shadow:0 0 24px #ffd45c88; border-color:white }
+.pulse-tile-key { position:absolute; top:8px; right:10px; font-size:14px }
+.pulse-timer { height:5px; width:min(100%,448px); background:var(--cc-yellow); transform-origin:left; animation:pulse-limit linear forwards }
+.ac-sprint:not(:has(.pulse-timer)) .pulse-status { margin-bottom:17px }
+@keyframes pulse-limit { to { transform:scaleX(0) } }
+.ac-table .ac-row { flex-wrap:wrap }
+.ac-table p { margin:12px 0; font-weight:700 }
+.ac-deck { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px }
+.arcade .ac-deck button { background:#6246bc; color:white; height:clamp(128px,17vh,168px); border-radius:16px; padding:8px; font-size:clamp(14px,2cqi,18px); line-height:1.2; transition:background .18s,transform .18s }
+.ac-deck b { display:grid; place-items:center; height:100%; font-size:38px; color:#ffcae4; border:2px solid #c6b5ff; border-radius:10px; background:radial-gradient(#aa94f4 1px,transparent 1.5px) 0 0/14px 14px }
+.arcade .ac-deck [aria-pressed=true] { background:var(--cc-paper); color:var(--cc-ink) }
+.arcade .ac-deck button:disabled { background:var(--cc-mint); border-color:#258467; box-shadow:none }
+@container (max-width:650px) {
+  .arcade .ac-intro { grid-template-columns:1fr }
+  .ac-intro .ac-art { height:112px }
+  .ac-deck { grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px }
+  .arcade .ac-deck button { padding:4px; height:144px; font-size:13px }
+}
+@container (max-width:330px) {
+  .ac-deck { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }

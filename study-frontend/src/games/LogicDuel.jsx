@@ -3,7 +3,6 @@ import { GameIntro, GameResults } from './GameShell';
 import { buildRun, scoreAnswer, RUN_PLAN } from './logicEngine';
 import { readBest, saveBest } from './highScores';
 import { usePrefersReducedMotion } from '../lib/motion';
-import artUrl from '../assets/trivia.png';
 
 const GAME_ID = 'logic-duel';
 const TICK_MS = 100;
@@ -100,6 +99,7 @@ export default function LogicDuel({ onExit }) {
   useEffect(() => {
     if (state.phase !== 'question' || !current) return undefined;
     const onKey = event => {
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
       const n = Number(event.key);
       if (n >= 1 && n <= current.options.length) dispatch({ type: 'answer', choice: n - 1 });
     };
@@ -112,8 +112,7 @@ export default function LogicDuel({ onExit }) {
     return (
       <GameIntro
         title="Logic Duel"
-        art={artUrl}
-        artAlt="Quiz card illustration, used for Logic Duel"
+        id={GAME_ID}
         description="Ten short reasoning and pattern questions. The clock is running on every question, and the questions get harder as you go."
         instructions={[
           `Each run has ${RUN_PLAN.reduce((sum, t) => sum + t.count, 0)} questions: ${plan}.`,

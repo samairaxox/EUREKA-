@@ -1,22 +1,19 @@
-import { Player } from './ArcadeArt';
-import CuriosityIllustration from '../components/CuriosityIllustration';
+import ArcadeArt, { Player } from './ArcadeArt';
 import { Link } from 'react-router-dom';
 
 /** Entry page shown before any game: title, artwork, instructions, scoring, best score, and Start. */
-export function GameIntro({ title, art, artAlt, description, instructions, scoring, best, onStart, onExit }) {
+export function GameIntro({ title, id, description, instructions, scoring, best, onStart, onExit }) {
   return (
-    <section className="game-intro" aria-labelledby="game-intro-title">
-      <div className="game-intro-art">
-        {title === 'Sequence Sprint' ? <div className="sequence-intro-art" role="img" aria-label="Four memory tiles lighting up in sequence"><CuriosityIllustration kind="sequence-sprint"/></div> : <img src={art} alt={artAlt} loading="lazy" />}
-      </div>
-      <div className="game-intro-copy">
-        <p className="eyebrow">Game zone</p>
-        <h2 id="game-intro-title" className="game-intro-title">{title}</h2>
-        <p className="game-intro-desc">{description}</p>
-        <h3 className="game-intro-sub">How to play</h3>
-        <ul className="game-intro-list">{instructions.map(item => <li key={item}>{item}</li>)}</ul>
-        <h3 className="game-intro-sub">How scoring works</h3>
-        <ul className="game-intro-list">{scoring.map(item => <li key={item}>{item}</li>)}</ul>
+    <section className="ac-intro" aria-labelledby="ac-intro-title">
+      <ArcadeArt id={id}/>
+      <div className="ac-intro-copy">
+        <p className="ac-label">Curiosity Arcade</p>
+        <h2 id="ac-intro-title" className="ac-intro-title">{title}</h2>
+        <p className="ac-intro-desc">{description}</p>
+        <h3 className="ac-intro-sub">How to play</h3>
+        <ul className="ac-intro-list">{instructions.map(item => <li key={item}>{item}</li>)}</ul>
+        <h3 className="ac-intro-sub">How scoring works</h3>
+        <ul className="ac-intro-list">{scoring.map(item => <li key={item}>{item}</li>)}</ul>
         <p className="game-best">Best score on this device: <strong>{best}</strong></p>
         <div className="game-actions">
           <button type="button" className="focus-start" onClick={onStart}>Start game</button>
