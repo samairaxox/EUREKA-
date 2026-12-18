@@ -27,6 +27,7 @@ export default function PublicHeader({ signedIn }) {
     <nav id="public-links" aria-label="Features" className={open ? 'is-open' : ''} onClick={() => setOpen(false)}>
       <a href="#study-tools">Study tools</a>
       <a href="#focus">Focus rooms</a>
+      <a href="#games">Arcade</a>
     </nav>
     <div className="pub-access">{!signedIn && <Link to="/signin">Sign in</Link>}<StartLink signedIn={signedIn}/></div>
   </header>;
