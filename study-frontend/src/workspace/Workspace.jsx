@@ -1,18 +1,16 @@
+import { useAuth } from '../auth/AuthContext';
+import Euki from '../components/Euki';
 import NotesPanel from './NotesPanel';
 import ChecklistsPanel from './ChecklistsPanel';
+import './desk.css';
 
-/** Notes and checklists, saved to the account on the server. */
 export default function Workspace() {
-  return (
-    <div className="workspace">
-      <p className="workspace-lede">
-        Saved to your account, so they follow you across devices. Swipe a note left to archive or delete,
-        or use the buttons beside it.
-      </p>
-      <div className="workspace-columns">
-        <NotesPanel />
-        <ChecklistsPanel />
-      </div>
-    </div>
-  );
+  const { user } = useAuth();
+  return <div className="desk" key={user.id}>
+    <header className="desk-banner">
+      <div><b>Personal workspace</b><h1>My study desk</h1></div>
+      <Euki size={96}/>
+    </header>
+    <div className="desk-columns"><NotesPanel/><ChecklistsPanel/></div>
+  </div>;
 }

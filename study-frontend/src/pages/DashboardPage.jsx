@@ -104,7 +104,7 @@ export default function DashboardPage() {
     <ClubShell page={currentPage} onOpen={choose} onSignOut={onSignOut}>
       {entering && <GameEntry gameName={GAME_MODES.find(mode => mode.id === entering)?.name || 'game'}
         onDone={() => { const id = entering; setEntering(null); open(id); }} />}
-      {currentPage === 'home' ? <ModeComponent onOpenGame={choose} /> : sectionOf(currentPage) === 'games' ? (
+      {currentPage === 'home' ? <ModeComponent onOpenGame={choose} /> : currentPage === 'workspace' ? <Workspace/> : sectionOf(currentPage) === 'games' ? (
         <div key={currentPage} className="arcade" data-game={currentPage}>
           {isGame(currentPage) && <button className="ac-back" onClick={() => choose(GAME_ZONE_MODE.id)}>← Curiosity Arcade</button>}
           <ModeComponent onOpenGame={choose} onExit={() => choose(GAME_ZONE_MODE.id)} />
