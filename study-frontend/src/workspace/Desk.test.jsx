@@ -1,3 +1,4 @@
+import { ChecklistsCard } from '../components/WorkspaceCards';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { notesApi, checklistsApi } from '../api/workspace';
 import { useAuth } from '../auth/AuthContext';
@@ -54,4 +55,43 @@ test('account switch removes the previous notebook and editor',async () => {
   await screen.findByText(/Start your notebook/);
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(screen.queryByText('Genetics')).not.toBeInTheDocument();
+});
+
+test('checklist changes are confirmed by the API and reflected after returning home', async () => {
+  const list = {id:3,title:'Biology',items:[],progress:{done:0,total:0,percent:0}};
+  const task = {id:4,text:'Read',done:false};
+  const one = {...list,items:[task],progress:{done:0,total:1,percent:0}};
+  const done = {...one,items:[{...task,done:true}],progress:{done:1,total:1,percent:100}};
+  checklistsApi.create.mockResolvedValue(list);
+  checklistsApi.addItem.mockResolvedValue(one);
+  checklistsApi.updateItem.mockRejectedValueOnce(new Error()).mockResolvedValueOnce(done)
+    .mockResolvedValue({...done,items:[{...task,done:true,text:'Review'}]});
+  checklistsApi.removeItem.mockResolvedValue(list);
+  checklistsApi.remove.mockResolvedValue({});
+  const view=render(<Workspace/>);
+  await screen.findByText(/Create a list/);
+  fill('New checklist title','Biology');
+  click('Create checklist');
+  await screen.findByText('Biology');
+  fill('New checklist item','Read');
+  click('Add'); click('Add');
+  expect(checklistsApi.addItem).toHaveBeenCalledTimes(1);
+  const box=await screen.findByRole('checkbox');
+  fireEvent.click(box);
+  await screen.findByRole('alert');
+  expect(box).not.toBeChecked();
+  fireEvent.click(box);
+  await screen.findByText(/All done/);
+  click('Edit'); fill('Item text','Review'); click('Save');
+  await screen.findByText('Review');
+  checklistsApi.list.mockResolvedValue([done]);
+  view.rerender(<ChecklistsCard/>);
+  await screen.findByText('1 of 1 done');
+  view.rerender(<Workspace/>);
+  await screen.findByText('Read');
+  click('Remove');
+  await screen.findByText('No items yet.');
+  jest.spyOn(window,'confirm').mockReturnValue(true);
+  click('Delete');
+  await screen.findByText(/Create a list/);
 });

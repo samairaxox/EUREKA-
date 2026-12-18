@@ -9,7 +9,7 @@ export default function Workspace() {
   return <div className="desk" key={user.id}>
     <header className="desk-banner">
       <div><b>Personal workspace</b><h1>My study desk</h1></div>
-      <Euki size={96}/>
+      <a href="#desk-tasks">Checklists ↓</a><Euki size={96}/>
     </header>
     <div className="desk-columns"><NotesPanel/><ChecklistsPanel/></div>
   </div>;

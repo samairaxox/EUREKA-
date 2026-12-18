@@ -38,3 +38,21 @@
 .desk-swatch[aria-pressed=true]::after { content:'✓' }
 .desk-editor [role=group] { justify-content:flex-start; gap:6px }
 @container(max-width:780px){ .desk-columns { grid-template-columns:minmax(0,1fr) } }
+.desk-list { display:grid; gap:12px; min-width:0; border:var(--edge); border-top:10px solid var(--list); padding:16px; border-radius:18px; background:var(--cc-paper); box-shadow:var(--cc-offset) }
+.desk-list .desk-row button:not([type=submit]) { padding:4px; border:none; font-size:14px }
+.desk-progress { height:10px; background:var(--cc-line); border-radius:6px; overflow:hidden }
+.desk-progress span { display:block; height:100%; background:#27806b; transition:width var(--cc-motion) }
+.desk-task { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px; align-items:center; border-bottom:var(--cc-border); padding:6px 0 }
+.desk .desk-check { display:flex; align-items:center; min-height:44px; cursor:pointer; flex:1 1 140px; font-weight:500; gap:10px }
+.desk .desk-check input { width:22px; height:22px; min-height:0; flex:none; accent-color:#22725f }
+.desk-check.is-checked span { text-decoration:line-through; color:var(--cc-muted) }
+.desk-task .desk-row { margin-left:auto }
+.desk #desk-tasks { scroll-margin-top:70px }
+.desk #desk-tasks header { min-height:44px }
+.desk-banner a { display:none }
+@container(max-width:780px) {
+  .desk-banner a { display:block; color:#4732aa; padding:12px 0; font-weight:700 }
+  .desk-banner:has(a) { flex-wrap:wrap }
+  .desk-banner:has(a) svg { display:none }
+}
+@media(prefers-reduced-motion:reduce) { .desk-progress span { transition:none } }
