@@ -8,7 +8,7 @@
 .arcade { --edge:2px solid var(--cc-ink); --lift:0 4px var(--cc-ink); color:var(--cc-ink); overflow-wrap:anywhere; container-type:inline-size }
 .arcade :is(h1,h2,h3,p,dl) { margin:0; color:inherit }
 .arcade :is(h1,h2,h3) { font-family:var(--cc-font-heading); font-weight:800; line-height:1.07; letter-spacing:-.035em }
-.ac-banner,.ac-grid footer,.ac-row,.arcade .game-actions { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.ac-banner,.ac-grid footer,.ac-row,.arcade .ac-actions { display:flex; align-items:center; justify-content:space-between; gap:12px }
 .ac-banner { margin:0 0 22px; padding:0 4%; border:var(--edge); border-radius:26px; background:var(--cc-lavender); box-shadow:var(--cc-offset) }
 .ac-banner h1 { font-size:clamp(28px,6cqi,64px) }
 .ac-banner em { font-style:normal; color:var(--cc-purple) }
@@ -16,7 +16,7 @@
 .ac-player { display:inline-grid; position:relative; flex:none }
 .ac-player svg+svg { position:absolute; inset:0; width:100% }
 .ac-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:20px }
-.ac-grid article,.arcade .ac-panel,.arcade .game-results,.arcade .ac-intro { background:var(--cc-paper); border:var(--edge); border-radius:var(--cc-radius); box-shadow:var(--cc-offset); overflow:hidden }
+.ac-grid article,.arcade .ac-panel,.arcade .ac-results,.arcade .ac-intro { background:var(--cc-paper); border:var(--edge); border-radius:var(--cc-radius); box-shadow:var(--cc-offset); overflow:hidden }
 .ac-grid article,.ac-grid article>div { display:flex; flex-direction:column }
 .ac-grid article>div { padding:16px; flex:1; gap:6px }
 .ac-grid h2 { font-size:24px }
@@ -35,14 +35,14 @@
 .arcade .ac-back { border:0; background:none; box-shadow:none; padding:0; color:var(--cc-purple); margin-bottom:8px }
 .arcade .ac-back:enabled:hover { box-shadow:none; text-decoration:underline }
 .arcade[data-game]:not([data-game="game-zone"]) { max-width:920px; margin:auto }
-.arcade .ac-panel,.arcade .game-results,.arcade .ac-intro { padding:clamp(14px,4cqi,36px); background:var(--wash); text-align:center }
-.arcade .game-actions { justify-content:center; flex-wrap:wrap; margin-top:20px }
-.arcade .game-results { display:grid; justify-items:center; gap:12px }
-.arcade .game-results h2,.arcade .ac-panel h1 { font-size:clamp(26px,5cqi,44px) }
-.arcade .game-results-score { font:800 28px var(--cc-font-heading) }
-.arcade .game-results-score span { font-size:54px }
-.arcade .game-stats { display:flex; gap:16px; justify-content:center; flex-wrap:wrap }
-.arcade .game-stats dd { margin:0; font-weight:800 }
+.arcade .ac-panel,.arcade .ac-results,.arcade .ac-intro { padding:clamp(14px,4cqi,36px); background:var(--wash); text-align:center }
+.arcade .ac-actions { justify-content:center; flex-wrap:wrap; margin-top:20px }
+.arcade .ac-results { display:grid; justify-items:center; gap:12px }
+.arcade .ac-results h2,.arcade .ac-panel h1 { font-size:clamp(26px,5cqi,44px) }
+.arcade .ac-results-score { font:800 28px var(--cc-font-heading) }
+.arcade .ac-results-score span { font-size:54px }
+.arcade .ac-stats { display:flex; gap:16px; justify-content:center; flex-wrap:wrap }
+.arcade .ac-stats dd { margin:0; font-weight:800 }
 @container (max-width:480px) {
   .ac-banner { padding-block:12px }
   .ac-banner .ac-player { width:86px }
@@ -144,3 +144,26 @@
   .archive-note { padding:12px }
   .archive-desk .ac-row { flex-wrap:wrap }
 }
+.arcade .ac-stats div { background:var(--cc-paper); border-radius:12px; padding:12px; min-width:0 }
+.arcade .ac-stats dt { color:var(--cc-muted); font-size:14px }
+.arcade .ac-stats dd { font:800 19px var(--cc-font-heading) }
+.arcade .ac-results { scroll-margin-top:70px }
+.arcade .ac-results:focus { outline:none }
+.arcade .ac-row { flex-wrap:wrap }
+.arcade .ac-grid footer { flex-wrap:wrap }
+.arcade .ac-deck button { overflow-wrap:anywhere }
+.arcade .ac-deck button span { max-height:100%; display:block; overflow:auto }
+@container (min-width:331px) and (max-width:480px) {
+  .arcade .ac-deck button { height:124px }
+  .arcade .ac-table { padding:10px }
+  .arcade .ac-table h1 { font-size:22px }
+  .ac-table .ac-row { gap:4px; font-size:14px }
+  .ac-table p { margin:8px 0; font-size:14px }
+}
+@container (max-width:400px) {
+  .arcade .ac-pack select { display:block; margin-top:8px }
+  .arcade .show-stats { font-size:13px }
+  .arcade .ac-lab .ac-row { gap:6px; font-size:14px }
+}
+.arcade .ac-panel :is(.show-options,.show-intro,.show-results,.ac-deck,.ac-bins) { min-width:0 }
+.arcade .ac-grid article { min-width:0 }

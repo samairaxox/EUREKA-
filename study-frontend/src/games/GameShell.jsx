@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { useResultFocus } from '../components/StudyWorkspace';
 import ArcadeArt, { Player } from './ArcadeArt';
 import { Link } from 'react-router-dom';
 
@@ -14,8 +16,8 @@ export function GameIntro({ title, id, description, instructions, scoring, best,
         <ul className="ac-intro-list">{instructions.map(item => <li key={item}>{item}</li>)}</ul>
         <h3 className="ac-intro-sub">How scoring works</h3>
         <ul className="ac-intro-list">{scoring.map(item => <li key={item}>{item}</li>)}</ul>
-        <p className="game-best">Best score on this device: <strong>{best}</strong></p>
-        <div className="game-actions">
+        <p className="ac-best">Best score on this device: <strong>{best}</strong></p>
+        <div className="ac-actions">
           <button type="button" className="focus-start" onClick={onStart}>Start game</button>
           <button type="button" className="ghost-btn" onClick={onExit}>Back to Game Zone</button>
         </div>
@@ -26,20 +28,22 @@ export function GameIntro({ title, id, description, instructions, scoring, best,
 
 /** Results screen: final score, best, statistics, and replay / return actions. */
 export function GameResults({ title, score, best, newBest, stats, onReplay, onExit }) {
+  const result = useRef(null);
+  useResultFocus(true, result);
   return (
-    <section className="game-results" aria-labelledby="game-results-title" role="status">
+    <section ref={result} tabIndex={-1} className="ac-results" aria-labelledby="ac-results-title" role="status">
       <Player size={94}/>
-      <h2 id="game-results-title" className="game-results-title">{title}</h2>
-      <p className="game-results-score"><span>{score}</span> points</p>
-      <p className="game-best">
+      <h2 id="ac-results-title" className="ac-results-title">{title}</h2>
+      <p className="ac-results-score"><span>{score}</span> points</p>
+      <p className="ac-best">
         {newBest ? 'New best score on this device!' : `Best score on this device: ${best}`}
       </p>
-      <dl className="game-stats">
+      <dl className="ac-stats">
         {stats.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
         ))}
       </dl>
-      <div className="game-actions">
+      <div className="ac-actions">
         <button type="button" className="focus-start" onClick={onReplay}>Play again</button>
         <button type="button" className="ghost-btn" onClick={onExit}>Back to Game Zone</button>
       </div>
@@ -51,4 +55,3 @@ export function GameResults({ title, score, best, newBest, stats, onReplay, onEx
 export function ReturnLink({ to, children }) {
   return <Link to={to} className="focus-link">{children}</Link>;
 }
-

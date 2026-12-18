@@ -1,3 +1,5 @@
+import TriviaBlast from '../TriviaBlast';
+import { profileApi } from '../api/auth';
 import LogicDuel from './LogicDuel';
 import SequenceSprint from './SequenceSprint';
 import { DigitalEscape, MatchingPairs, CategorizationSort } from './NewGames';
@@ -5,6 +7,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import AnswerRush from '../AnswerRush';
 import { api } from '../api/client';
 
+jest.mock('../api/auth', () => ({ profileApi: { recordQuizResult: jest.fn().mockResolvedValue({}) } }));
+jest.mock('../progress/ProgressContext', () => ({ useProgress: () => ({ refresh: jest.fn() }) }));
 jest.mock('../api/client', () => ({ api: { post: jest.fn() } }));
 beforeEach(() => { jest.useFakeTimers(); localStorage.clear(); });
 afterEach(() => { jest.restoreAllMocks(); jest.useRealTimers(); });
@@ -106,4 +110,49 @@ test('archive rejects a wrong code, charges for a hint, saves 28 of 30 and reset
   expect(localStorage.getItem('eureka.best.digital-escape')).toBe('28');
   click('Play again');
   expect(screen.getByText('Score 0')).toBeInTheDocument();
+});
+
+test('daily quiz times out, submits only once, then stays complete on remount', () => {
+  profileApi.recordQuizResult.mockResolvedValue({});
+  const { unmount } = render(<TriviaBlast/>);
+  click(/Play today/);
+  for (let i=0;i<10;i++) advance(1000);
+  expect(screen.getByText(/Time is up/)).toBeInTheDocument();
+  advance(850);
+  for (let i=1;i<5;i++) {
+    const first = screen.getAllByRole('button')[0];
+    fireEvent.click(first);
+    fireEvent.click(first);
+    advance(850);
+  }
+  expect(profileApi.recordQuizResult).toHaveBeenCalledTimes(1);
+  expect(localStorage.getItem('totalDaysPlayed')).toBe('1');
+  unmount();
+  render(<TriviaBlast/>);
+  expect(screen.getByText('Come back tomorrow!')).toBeInTheDocument();
+});
+
+test('three lost lives end a sequence run and replay starts fresh', () => {
+  jest.spyOn(Math,'random').mockReturnValue(0);
+  render(<SequenceSprint/>);
+  for(let i=0;i<3;i++) {
+    if(i===0) click('Start game');
+    for(let j=0;j<3;j++){advance(250);advance(650);}
+    if(i===0) advance(4500);
+    else fireEvent.keyDown(window,{key:'2'});
+  }
+  click('Play again');
+  expect(screen.getByLabelText('3 lives left')).toBeInTheDocument();
+});
+
+test('Logic Duel scores an instant correct answer once and applies a wrong penalty', () => {
+  jest.spyOn(Math,'random').mockReturnValue(.9);
+  render(<LogicDuel/>);
+  click('Start game');
+  fireEvent.keyDown(window,{key:'3'});
+  fireEvent.keyDown(window,{key:'3'});
+  expect(screen.getByText('Score 150')).toBeInTheDocument();
+  advance(1100);
+  fireEvent.keyDown(window,{key:'1'});
+  expect(screen.getByText('Score 100')).toBeInTheDocument();
 });

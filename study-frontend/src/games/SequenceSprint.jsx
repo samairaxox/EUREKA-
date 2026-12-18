@@ -189,7 +189,7 @@ export default function SequenceSprint({ onExit }) {
               key={tile.id}
               type="button"
               className={`pulse-tile${lit ? ' is-lit' : ''}${interactive ? '' : ' is-idle'}`}
-              
+
               aria-label={`${tile.shape}, key ${tile.key}`}
               disabled={!interactive}
               onClick={() => interactive && dispatch({ type: 'tap', tileId: tile.id })}

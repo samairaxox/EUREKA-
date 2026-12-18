@@ -39,7 +39,7 @@ const GAME_MODES = [
   { id: 'sequence-sprint', name: 'Sequence Sprint', Component: SequenceSprint },
   { id: 'logic-duel', name: 'Logic Duel', Component: LogicDuel },
   { id: 'digital-escape', name: 'Digital Escape Rooms', Component: DigitalEscape },
-  { id: 'matching-pairs', name: 'Matching Pairs & Memory Grids', Component: MatchingPairs },
+  { id: 'matching-pairs', name: 'Matching Pairs', Component: MatchingPairs },
   { id: 'categorization-sort', name: 'Categorization Sorting', Component: CategorizationSort },
 ];
 const GAME_ZONE_MODE = { id: 'game-zone', name: 'Game Zone', Component: GameZoneHub };
@@ -72,6 +72,10 @@ export default function DashboardPage() {
     if (GAME_MODES.some(mode => mode.id === requested)) { if (pageRef.current !== requested) setEntering(requested); }
     else if (MODES.some(m => m.id === requested)) setCurrentPage(requested);
   }, [requested]);
+
+  useEffect(() => {
+    if (sectionOf(currentPage) === 'games') window.scrollTo?.(0, 0);
+  }, [currentPage]);
 
   const open = id => {
     setCurrentPage(id);
@@ -121,4 +125,3 @@ export default function DashboardPage() {
     </ClubShell>
   );
 }
-

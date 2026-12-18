@@ -104,11 +104,25 @@ function PackSetup({ id, title, children, packs, pack, onChange, onStart }) {
 }
 
 export function MatchingPairs({ onExit = () => {} }) {
-  const [pack, setPack] = useState('Science'); const [cards, setCards] = useState([]); const [selected, setSelected] = useState([]); const [moves, setMoves] = useState(0); const [seconds, setSeconds] = useState(0); const [started, setStarted] = useState(false); const [best, setBest] = useState(() => readBest('matching-pairs'));
-  const matched = cards.filter(card => card.matched).length / 2; const done = started && cards.length > 0 && matched === cards.length / 2;
+  const [pack, setPack] = useState('Science');
+  const [cards, setCards] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [moves, setMoves] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+  const [started, setStarted] = useState(false);
+  const [best, setBest] = useState(() => readBest('matching-pairs'));
+  const matched = cards.filter(card => card.matched).length / 2;
+  const done = started && cards.length > 0 && matched === cards.length / 2;
   useEffect(() => { if (!started || done) return undefined; const timer = window.setInterval(() => setSeconds(value => value + 1), 1000); return () => window.clearInterval(timer); }, [started, done]);
   useEffect(() => { if (done) setBest(saveBest('matching-pairs', Math.max(1, 1000 - moves * 25 - seconds))); }, [done, moves, seconds]);
-  const start = () => { const shuffled = packs[pack].flatMap(([term, definition], pair) => [{ id: `${pair}-a`, pair, text: term }, { id: `${pair}-b`, pair, text: definition }]).sort(() => Math.random() - .5); setCards(shuffled); setSelected([]); setMoves(0); setSeconds(0); setStarted(true); };
+  const start = () => {
+    const shuffled = packs[pack].flatMap(([term, definition], pair) => [{ id: `${pair}-a`, pair, text: term }, { id: `${pair}-b`, pair, text: definition }]).sort(() => Math.random() - .5);
+    setCards(shuffled);
+    setSelected([]);
+    setMoves(0);
+    setSeconds(0);
+    setStarted(true);
+  };
   // Only mismatched cards remain selected together. Cancel the reveal on exit.
   useEffect(() => {
     if (selected.length !== 2) return;

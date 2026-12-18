@@ -148,16 +148,16 @@ export default function AnswerRush() {
 
   if (phase === "game-over") {
     return (
-      <section className="ac-panel game-results" aria-label="Answer Rush results">
+      <section className="ac-panel ac-results" aria-label="Answer Rush results">
         <Player/><div className="ac-label">RUN COMPLETE · {topic}</div>
         <h2 className="answer-rush-title">{gameOverReason === "ground" ? "A bubble hit the ground!" : gameOverReason === "wrong" ? "Wrong bubble!" : "Run complete!"}</h2>
         <StudyError>{error}</StudyError>
-        <div className="game-results-score"><span>{score}</span> points</div>
+        <div className="ac-results-score"><span>{score}</span> points</div>
         <div className="answer-rush-stats">
           <div className="answer-rush-stat"><strong>{bestStreak}</strong><span>Best streak</span></div>
           <div className="answer-rush-stat"><strong>{questionsAnswered} / {questions.length}</strong><span>Questions answered</span></div>
         </div>
-        <div className="game-actions">
+        <div className="ac-actions">
           <button className="ac-primary" type="button" onClick={startGame} disabled={loading}>
             {loading ? "Getting questions..." : "Play Again"}
           </button>
@@ -174,7 +174,7 @@ export default function AnswerRush() {
       <header className="answer-rush-game-header">
         <div>
           <div className="answer-rush-kicker"><span>⚡</span> ANSWER RUSH</div>
-          
+
         </div>
         <div className="answer-rush-question-progress">QUESTION <strong>{questionIndex + 1}</strong><span> / {questions.length}</span></div>
         <div className="answer-rush-score-chip"><span>Score</span><strong>{score}</strong></div>

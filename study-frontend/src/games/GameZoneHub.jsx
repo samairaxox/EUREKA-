@@ -1,3 +1,4 @@
+import { getDailyTriviaStatus } from '../TriviaBlast';
 import { readBest } from './highScores';
 import ArcadeArt, { Player } from './ArcadeArt';
 import './arcade.css';
@@ -13,15 +14,18 @@ const games = [
 ];
 
 export default function GameZoneHub({ onOpenGame }) {
+  const daily = getDailyTriviaStatus();
   return <section className="arcade">
     <header className="ac-banner"><div><b className="ac-label">Game zone</b>
       <h1>Curiosity <em>Arcade</em></h1></div><Player/></header>
     <div className="ac-grid">{games.map(([id,name,mode,description])=>{
       const best = readBest(id);
+      const complete = id === 'trivia-blast' && daily.playedToday;
       return <article key={id} data-game={id}>
         <ArcadeArt id={id}/>
         <div><b className="ac-label">{mode}</b><h2>{name}</h2><p>{description}</p>
-        <footer><button aria-label={`Play ${name}`} onClick={()=>onOpenGame(id)}>Play ▶</button>
+        <footer><button aria-label={complete ? 'View Daily Trivia result' : `Play ${name}`} onClick={()=>onOpenGame(id)}>{complete ? 'View result' : 'Play ▶'}</button>
+          {complete && <small>Today {daily.todayScore} / 5</small>}
           {best > 0 && <small>Device best <strong>{best}</strong></small>}</footer></div>
       </article>;
     })}</div>
