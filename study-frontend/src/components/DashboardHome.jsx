@@ -4,7 +4,7 @@ import { useProgress } from '../progress/ProgressContext';
 import { useAuth } from '../auth/AuthContext';
 import { NotesCard, ChecklistsCard, DailyThought } from './WorkspaceCards';
 import { DAILY_TRIVIA_EVENT, getDailyTriviaStatus } from '../TriviaBlast';
-import Euki from './Euki';
+import EukiScene from './EukiScene';
 import StudyDaysChart from './StudyDaysChart';
 import FocusRoomArt from './FocusRoomArt';
 import CuriosityIllustration from './CuriosityIllustration';
@@ -35,7 +35,7 @@ export default function DashboardHome({ onOpenGame }) {
       window.removeEventListener('storage', update);
     };
   }, []);
-  const name = user?.display_name?.trim().split(' ')[0];
+  const name = user?.display_name?.trim();
   return <div className="cc-dashboard">
     <section className="cc-welcome">
       <div className="cc-welcome-copy">
@@ -44,11 +44,7 @@ export default function DashboardHome({ onOpenGame }) {
         <p>Your study space is ready. What will you discover today?</p>
         <Link className="cc-primary" to="/app?tool=study-tools">Explore study tools <span aria-hidden="true">→</span></Link>
       </div>
-      <div className="cc-welcome-art" aria-hidden="true">
-        <span className="cc-sparkle cc-sparkle-one">✦</span><span className="cc-sparkle cc-sparkle-two">✧</span>
-        <Euki size={150} expression="curious"/>
-        <div className="cc-books"><i/><i/><i/></div>
-      </div>
+      <div className="cc-welcome-art"><EukiScene/></div>
     </section>
 
     <section className="cc-section" aria-labelledby="cc-progress-title">

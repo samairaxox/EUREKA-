@@ -1,3 +1,4 @@
+import CuriosityIllustration from '../components/CuriosityIllustration';
 import { Link } from 'react-router-dom';
 
 /** Entry page shown before any game: title, artwork, instructions, scoring, best score, and Start. */
@@ -5,7 +6,7 @@ export function GameIntro({ title, art, artAlt, description, instructions, scori
   return (
     <section className="game-intro" aria-labelledby="game-intro-title">
       <div className="game-intro-art">
-        <img src={art} alt={artAlt} loading="lazy" />
+        {title === 'Sequence Sprint' ? <div className="sequence-intro-art" role="img" aria-label="Four memory tiles lighting up in sequence"><CuriosityIllustration kind="sequence-sprint"/></div> : <img src={art} alt={artAlt} loading="lazy" />}
       </div>
       <div className="game-intro-copy">
         <p className="eyebrow">Game zone</p>

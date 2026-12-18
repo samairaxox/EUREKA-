@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import Euki from './Euki';
+import ClubIcon from './ClubIcon';
 
 const primary = [
   ['home', 'Home', '⌂'], ['study-tools', 'Study Tools', '▤'],
@@ -15,9 +16,17 @@ const secondary = [
 export default function ClubShell({ page, onOpen, children, onSignOut }) {
   const { user } = useAuth();
   const [more, setMore] = useState(false);
-  const active = id => page === id;
-  const item = ([id, label, icon]) => {
-    const content = <><span className="cc-nav-icon" aria-hidden="true">{icon}</span><span>{label}</span></>;
+  useEffect(() => {
+    if (!more) return undefined;
+    const escape = event => { if (event.key === 'Escape') setMore(false); };
+    const resize = () => { if (window.innerWidth >= 1024) setMore(false); };
+    document.addEventListener('keydown', escape);
+    window.addEventListener('resize', resize);
+    return () => { document.removeEventListener('keydown', escape); window.removeEventListener('resize', resize); };
+  }, [more]);
+  const active = id => page === id || (id === 'study-tools' && ['summarizer','quiz','flashcards','practice-test','rag','podcast'].includes(page)) || (id === 'game-zone' && ['answer-rush','trivia-blast','sequence-sprint','logic-duel','digital-escape','matching-pairs','categorization-sort'].includes(page));
+  const item = ([id, label]) => {
+    const content = <><span className="cc-nav-icon" aria-hidden="true"><ClubIcon name={id}/></span><span>{label}</span></>;
     if (id === 'focus' || id === 'profile') return <Link key={id} className="cc-nav-item" to={'/'+id} onClick={() => setMore(false)}>{content}</Link>;
     return <button key={id} type="button" className={'cc-nav-item'+(active(id) ? ' is-active' : '')}
       aria-current={active(id) ? 'page' : undefined} onClick={() => { setMore(false); onOpen(id); }}>{content}</button>;
