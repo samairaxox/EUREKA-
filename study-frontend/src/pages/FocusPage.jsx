@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import FocusRoomScene, { FOCUS_ROOMS } from '../components/FocusRoomScene';
+import { FOCUS_ROOMS } from '../components/FocusRoomScene';
+import FocusRoomArtwork from '../components/FocusRoomArtwork';
 import Euki from '../components/Euki';
 import { profileApi } from '../api/auth';
 import { errorMessage } from '../api/client';
@@ -32,7 +33,10 @@ export default function FocusPage() {
   const [saveState, setSaveState] = useState('idle');
   const [saveError, setSaveError] = useState('');
   const [streak, setStreak] = useState(null);
+  const [fullscreen, setFullscreen] = useState(false);
   const dialog = useRef(null);
+  const endButton = useRef(null);
+  const liveView = useRef(null);
   const session = useRef(null);
   const deadline = useRef(0);
   const paused = useRef(0);
@@ -107,7 +111,7 @@ export default function FocusPage() {
 
   useEffect(() => {
     if (!confirm) return undefined;
-    const previous = document.activeElement;
+    const previous = endButton.current;
     const onKey = event => {
       if (event.key === 'Escape') { event.preventDefault(); setConfirm(false); }
       if (event.key === 'Tab') {
@@ -123,6 +127,27 @@ export default function FocusPage() {
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('keydown', onKey); previous?.focus(); };
   }, [confirm]);
+
+  useEffect(() => {
+    const update = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', update);
+    return () => document.removeEventListener('fullscreenchange', update);
+  }, []);
+
+  useEffect(() => {
+    if (phase !== 'running' && phase !== 'paused' && document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }, [phase]);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen?.();
+      else await liveView.current?.requestFullscreen?.();
+    } catch {
+      // The session continues in the browser window if fullscreen is unavailable.
+    }
+  };
 
   const start = () => {
     const now = new Date();
@@ -161,9 +186,9 @@ export default function FocusPage() {
   };
   const selectedRoom = FOCUS_ROOMS.find(item => item.id === room);
 
-  return <main className={'cc-focus-page cc-room-' + room}>
+  return <main className={'cc-focus-page cc-room-' + room + (phase === 'running' || phase === 'paused' ? ' is-immersive' : '')}>
     <div className="cc-focus-inner">
-      <header className="cc-focus-header">
+      <header className="cc-focus-header" hidden={phase === 'running' || phase === 'paused'}>
         {phase !== 'running' && phase !== 'paused' ? <Link to="/app">← Back to dashboard</Link> : <span>Focus in progress</span>}<span>Curiosity Club · Focus Mode</span>
       </header>
       {phase === 'setup' && <>
@@ -189,7 +214,7 @@ export default function FocusPage() {
               <div className="cc-room-options">
                 {FOCUS_ROOMS.map(item => <label key={item.id} className={'cc-room-option cc-room-' + item.id + (room === item.id ? ' is-selected' : '')}>
                   <input type="radio" name="room" value={item.id} checked={room === item.id} onChange={() => setRoom(item.id)}/>
-                  <FocusRoomScene room={item.id}/>
+                  <FocusRoomArtwork key={item.id} room={item.id}/>
                   <span><strong>{item.name}</strong><small>{item.description}</small></span>
                 </label>)}
               </div>
@@ -197,18 +222,33 @@ export default function FocusPage() {
             <button className="cc-focus-cta" onClick={start}>Start session →</button>
           </section>
           <aside className={'cc-focus-preview-room cc-room-' + room} aria-label="Selected room preview">
-            <FocusRoomScene room={room}/><p>{selectedRoom.name}</p>
+            <FocusRoomArtwork key={room} room={room}/><p>{selectedRoom.name}</p>
           </aside>
         </div>
       </>}
-      {(phase === 'running' || phase === 'paused') && <section className="cc-focus-live">
-        <p className="cc-focus-kicker">{phase === 'paused' ? 'Session paused' : 'Focus session'} · {selectedRoom.name}</p>
-        <FocusRoomScene room={room} className="cc-live-scene"/>
-        <div className="cc-live-clock" role="timer" aria-label={clockText(remaining) + ' remaining'}>{clockText(remaining)}</div>
-        <div className="cc-live-actions">
-          <button className="cc-focus-cta" onClick={phase === 'running' ? pause : resume}>{phase === 'running' ? 'Pause' : 'Resume'}</button>
-          <button className="cc-focus-secondary" onClick={() => setConfirm(true)}>End session</button>
+      {(phase === 'running' || phase === 'paused') && <section ref={liveView}
+        className={'cc-focus-live cc-live-' + room}>
+        <FocusRoomArtwork key={room} room={room} className="cc-live-art"/>
+        <div className="cc-live-shade" aria-hidden="true"/>
+        <div className="cc-live-content">
+          <p className="cc-live-label">{phase === 'paused' ? 'Session paused' : 'Focus session'} · {selectedRoom.name}</p>
+          <div className="cc-live-clock" role="timer" aria-label={clockText(remaining) + ' remaining'}>{clockText(remaining)}</div>
+          <div className="cc-live-actions">
+            <button className="cc-focus-cta" onClick={phase === 'running' ? pause : resume}>{phase === 'running' ? 'Pause' : 'Resume'}</button>
+            <button ref={endButton} className="cc-focus-secondary" onClick={() => setConfirm(true)}>End session</button>
+            {document.fullscreenEnabled && <button className="cc-focus-secondary" onClick={toggleFullscreen}
+              aria-pressed={fullscreen}>{fullscreen ? 'Exit full screen' : 'Full screen'}</button>}
+          </div>
         </div>
+        {confirm && <div ref={dialog} className="cc-focus-overlay" role="alertdialog" aria-modal="true" aria-labelledby="end-focus-title" aria-describedby="end-focus-description">
+          <div><h2 id="end-focus-title">End this session?</h2>
+            <p id="end-focus-description">Ending now will not be recorded, and your streak will not change.</p>
+            <div className="cc-live-actions">
+              <button className="cc-focus-cta" autoFocus onClick={() => setConfirm(false)}>Keep going</button>
+              <button className="cc-focus-secondary" onClick={end}>End session</button>
+            </div>
+          </div>
+        </div>}
       </section>}
       {(phase === 'complete' || phase === 'ended') && <section className="cc-focus-result">
         <Euki size={120}/>
@@ -225,15 +265,6 @@ export default function FocusPage() {
           <Link className="cc-focus-secondary" to="/app">Return to dashboard</Link>
         </div>
       </section>}
-      {confirm && <div ref={dialog} className="cc-focus-overlay" role="alertdialog" aria-modal="true" aria-labelledby="end-focus-title" aria-describedby="end-focus-description">
-        <div><h2 id="end-focus-title">End this session?</h2>
-          <p id="end-focus-description">Ending now will not be recorded, and your streak will not change.</p>
-          <div className="cc-live-actions">
-            <button className="cc-focus-cta" autoFocus onClick={() => setConfirm(false)}>Keep going</button>
-            <button className="cc-focus-secondary" onClick={end}>End session</button>
-          </div>
-        </div>
-      </div>}
     </div>
   </main>;
 }

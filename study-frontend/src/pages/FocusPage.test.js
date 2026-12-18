@@ -11,8 +11,7 @@ function renderFocus() {
   const refresh = jest.fn().mockResolvedValue({ streak: { current: 2 } });
   useProgress.mockReturnValue({ progress: null, refresh });
   profileApi.recordFocusSession.mockResolvedValue({});
-  render(<MemoryRouter><FocusPage/></MemoryRouter>);
-  return refresh;
+  return render(<MemoryRouter><FocusPage/></MemoryRouter>);
 }
 
 beforeEach(() => { jest.useFakeTimers(); jest.clearAllMocks(); });
@@ -60,4 +59,24 @@ test('natural completion records the selected duration once and offers restart',
   expect(profileApi.recordFocusSession).toHaveBeenCalledWith(expect.objectContaining({ duration_minutes: 60 }));
   fireEvent.click(screen.getByRole('button', { name: 'Start another session' }));
   expect(screen.getByRole('radio', { name: /Minimal Mode/ })).toBeChecked();
+});
+
+test('room artwork falls back to the original illustration on image failure', () => {
+  const { container } = renderFocus();
+  const image = container.querySelector('.cc-focus-preview-room img');
+  expect(image).toBeInTheDocument();
+  fireEvent.error(image);
+  expect(container.querySelector('.cc-focus-preview-room svg')).toBeInTheDocument();
+});
+
+test('exit confirmation lives inside the immersive view and restores focus', () => {
+  const { container } = renderFocus();
+  fireEvent.click(screen.getByRole('button', { name: /Start session/ }));
+  const endButton = screen.getByRole('button', { name: 'End session' });
+  fireEvent.click(endButton);
+  expect(container.querySelector('.cc-focus-live')).toContainElement(screen.getByRole('alertdialog'));
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(endButton).toHaveFocus();
+  expect(profileApi.recordFocusSession).not.toHaveBeenCalled();
 });
