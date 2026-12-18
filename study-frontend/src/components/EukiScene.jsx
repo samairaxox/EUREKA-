@@ -7,7 +7,7 @@ export default function EukiScene() {
       <circle cx="132" cy="72" r="62" fill="#ffedb2" stroke="#292b35" strokeWidth="1.5" strokeDasharray="3 5"/>
       <path d="m20 43 4 7 8 2-8 3-3 8-3-8-8-3 8-2zM229 26l3 6 6 2-6 2-3 7-2-7-7-2 7-2z" fill="#6851d5"/>
     </svg>
-    <Euki size={120} expression="curious"/>
+    <Euki size={120} expression="happy"/>
     <svg viewBox="0 0 260 62" className="cc-scene-desk">
       <g stroke="#292b35" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
         <path d="M12 53h236" fill="none"/>

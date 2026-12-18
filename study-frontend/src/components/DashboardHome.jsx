@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { NotesCard, ChecklistsCard, DailyThought } from './WorkspaceCards';
 import { DAILY_TRIVIA_EVENT, getDailyTriviaStatus } from '../TriviaBlast';
 import EukiScene from './EukiScene';
-import StudyDaysChart from './StudyDaysChart';
+import CompactActivity from './CompactActivity';
 import FocusRoomArt from './FocusRoomArt';
 import CuriosityIllustration from './CuriosityIllustration';
 import ClubToolGrid from './ClubToolGrid';
@@ -47,7 +47,21 @@ export default function DashboardHome({ onOpenGame }) {
       <div className="cc-welcome-art"><EukiScene/></div>
     </section>
 
-    <section className="cc-section" aria-labelledby="cc-progress-title">
+
+    <section className="cc-section cc-tools" aria-labelledby="cc-tools-title">
+      <div className="cc-section-head"><div><p className="cc-kicker">Study tools</p><h2 id="cc-tools-title">Choose your tool</h2></div></div>
+      <ClubToolGrid/>
+    </section>
+
+    <section className="cc-section cc-focus" aria-labelledby="cc-focus-title">
+      <div className="cc-focus-preview">
+        <div className="cc-focus-art"><FocusRoomArt/></div>
+        <div className="cc-focus-copy"><p className="cc-kicker">Focus Mode</p><h2 id="cc-focus-title">Make time to focus</h2><p>Start a timed study session in your focus space.</p>
+          <Link className="cc-primary" to="/focus">Open Focus Mode →</Link></div>
+      </div>
+    </section>
+
+    <section className="cc-section cc-progress" aria-labelledby="cc-progress-title">
       <div className="cc-section-head"><div><p className="cc-kicker">Your learning</p><h2 id="cc-progress-title">Progress at a glance</h2></div>
         <Link className="cc-inline-link" to="/profile">View progress →</Link></div>
       {error && <div className="cc-panel" role="alert">{error} <button className="cc-text-button" onClick={refresh}>Try again</button></div>}
@@ -59,24 +73,14 @@ export default function DashboardHome({ onOpenGame }) {
         <div className="cc-stat cc-goal"><div><strong>{progress.goal.today_sessions} / {progress.goal.daily_session_target}</strong><small>Today's focus goal</small>
           <div className="cc-meter" role="progressbar" aria-label="Today's focus goal" aria-valuenow={progress.goal.today_percent} aria-valuemin={0} aria-valuemax={100}><i style={{width: progress.goal.today_percent+'%'}}/></div></div></div>
       </div>}
-      {progress && <div className="cc-activity-panel"><h3>Study activity</h3><StudyDaysChart studyDates={progress.study_dates} today={progress.today?.date}/></div>}
+      {progress && <div className="cc-activity-panel"><h3>Study activity</h3>
+        <CompactActivity dates={progress.study_dates || []} today={progress.today?.date}/>
+      </div>}
       {loading && progress && <span className="visually-hidden" role="status">Updating progress</span>}
     </section>
 
-    <section className="cc-section" aria-labelledby="cc-tools-title">
-      <div className="cc-section-head"><div><p className="cc-kicker">Study tools</p><h2 id="cc-tools-title">Choose your tool</h2></div></div>
-      <ClubToolGrid/>
-    </section>
 
-    <section className="cc-section" aria-labelledby="cc-focus-title">
-      <div className="cc-focus-preview">
-        <FocusRoomArt/>
-        <div><p className="cc-kicker">Focus Mode</p><h2 id="cc-focus-title">Make time to focus</h2><p>Start a timed study session in your focus space.</p></div>
-        <Link className="cc-primary" to="/focus">Open Focus Mode →</Link>
-      </div>
-    </section>
-
-    <section className="cc-section" aria-labelledby="cc-games-title">
+    <section className="cc-section cc-games-section" aria-labelledby="cc-games-title">
       <div className="cc-section-head"><div><p className="cc-kicker">Game Zone</p><h2 id="cc-games-title">Play to practice</h2></div>
         <Link className="cc-inline-link" to="/app?tool=game-zone">All seven games →</Link></div>
       <div className="cc-games">{games.map(([id, title, desc]) => <button type="button" className={'cc-game cc-tone-'+id} key={id} onClick={() => onOpenGame(id)}>
@@ -87,7 +91,7 @@ export default function DashboardHome({ onOpenGame }) {
       </button>
     </section>
 
-    <section className="cc-section" aria-labelledby="cc-workspace-title">
+    <section className="cc-section cc-workspace-section" aria-labelledby="cc-workspace-title">
       <div className="cc-section-head"><div><p className="cc-kicker">Your workspace</p><h2 id="cc-workspace-title">Notes & checklists</h2></div>
         <Link className="cc-inline-link" to="/app?tool=workspace">Open workspace →</Link></div>
       <div className="cc-workspace"><NotesCard onOpen={onOpenGame}/><ChecklistsCard onOpen={onOpenGame}/><DailyThought/></div>
