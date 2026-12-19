@@ -7,7 +7,7 @@ import { usePrefersReducedMotion } from '../lib/motion';
 
 const GAME_ID = 'logic-duel';
 const TICK_MS = 100;
-const FEEDBACK_MS = 1100;
+const FEEDBACK_MS = 3500; // long enough to read the explanation
 
 const initial = { phase: 'intro', run: [], index: 0, remaining: 0, score: 0, streak: 0, bestStreak: 0, correct: 0, timeouts: 0, chosen: null, lastCorrect: null, lastDelta: 0 };
 
@@ -84,9 +84,9 @@ export default function LogicDuel({ onExit }) {
   // Show the result of each answer briefly, then move on.
   useEffect(() => {
     if (state.phase !== 'feedback') return undefined;
-    const timer = window.setTimeout(() => dispatch({ type: 'next' }), reduced ? 500 : FEEDBACK_MS);
+    const timer = window.setTimeout(() => dispatch({ type: 'next' }), FEEDBACK_MS);
     return () => window.clearTimeout(timer);
-  }, [state.phase, state.index, reduced]);
+  }, [state.phase, state.index]);
 
   // Save the best score once, when the run ends.
   useEffect(() => {
@@ -115,7 +115,7 @@ export default function LogicDuel({ onExit }) {
       <GameIntro
         title="Logic Duel"
         id={GAME_ID}
-        description="Ten short reasoning and pattern questions. The clock is running on every question, and the questions get harder as you go."
+        description={`${RUN_PLAN.reduce((sum, t) => sum + t.count, 0)} reasoning, pattern and number questions drawn from a bank of over sixty, so every run is different. The clock is running on every question, and the questions get harder as you go.`}
         instructions={[
           `Each run has ${RUN_PLAN.reduce((sum, t) => sum + t.count, 0)} questions: ${plan}.`,
           'Choose an answer by clicking it, or press the number key shown beside it.',
@@ -198,8 +198,10 @@ export default function LogicDuel({ onExit }) {
         <p className="puzzle-feedback" role="status">
           {state.lastCorrect ? `Correct! +${state.lastDelta}` : state.chosen === -1 ? 'Time is up.' : 'Not quite.'}
           {!state.lastCorrect && <span> Answer · {current.options[current.answer]}</span>}
+          {current.explain && <span className="puzzle-explain">{current.explain}</span>}
         </p>
       )}
+      {locked && <button type="button" className="ac-primary small" onClick={() => dispatch({ type: 'next' })}>Next question</button>}
       <button type="button" className="ghost-btn small" onClick={onExit}>Leave game</button>
     </section>
   );

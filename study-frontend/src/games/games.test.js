@@ -48,11 +48,12 @@ describe('Logic Duel rules and question bank', () => {
     });
   });
 
-  test('a run has 10 questions in the planned difficulty order without repeats', () => {
+  test('a run has 12 questions in the planned difficulty order without repeats', () => {
     const run = buildRun(() => 0.5);
     expect(run).toHaveLength(RUN_PLAN.reduce((sum, t) => sum + t.count, 0));
+    expect(run).toHaveLength(12);
     expect(run.slice(0, 3).every(q => q.difficulty === 'easy')).toBe(true);
-    expect(run.slice(-3).every(q => q.difficulty === 'hard')).toBe(true);
+    expect(run.slice(-4).every(q => q.difficulty === 'hard')).toBe(true);
     expect(new Set(run.map(q => q.prompt)).size).toBe(run.length);
   });
 
@@ -91,19 +92,21 @@ describe('game screens', () => {
     jest.useFakeTimers();
     renderIn(<LogicDuel onExit={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
-    expect(screen.getByText(/Question 1 of 10/)).toBeInTheDocument();
+    expect(screen.getByText(/Question 1 of 12/)).toBeInTheDocument();
     act(() => { jest.advanceTimersByTime(1000); });
     expect(screen.getByRole('timer')).toBeInTheDocument();
     jest.useRealTimers();
   });
 
-  test('the Game Zone hub lists all seven games and sends the chosen one onward', () => {
+  test('the Game Zone hub lists all eight games and sends the chosen one onward', () => {
     const opened = jest.fn();
     renderIn(<GameZoneHub onOpenGame={opened} />);
-    ['Answer Rush', 'Trivia Blast', 'Sequence Sprint', 'Logic Duel', 'Digital Escape Rooms', 'Matching Pairs', 'Categorization Sorting'].forEach(name => {
+    ['Answer Rush', 'Trivia Blast', 'Sequence Sprint', 'Logic Duel', 'Digital Escape Rooms', 'Matching Pairs', 'Categorization Sorting', 'Concept Quest'].forEach(name => {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole('button', { name: 'Play Logic Duel' }));
     expect(opened).toHaveBeenCalledWith('logic-duel');
+    fireEvent.click(screen.getByRole('button', { name: 'Play Concept Quest' }));
+    expect(opened).toHaveBeenCalledWith('concept-quest');
   });
 });
