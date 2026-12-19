@@ -14,6 +14,7 @@
 .public-club .pub-logo { gap:0; font-size:28px; display:inline-flex; align-items:center }
 .pub-logo svg { margin-right:6px }
 .pub-logo span,.public-club em { color:var(--cc-purple); font-style:normal }
+.pub-top .pub-mobile-start { display:none }
 .pub-menu { display:none; border:none; background:none }
 .public-club .pub-action { display:inline-flex; gap:12px; align-items:center; justify-content:center; padding:12px 21px; border:var(--edge); border-radius:14px; background:var(--cc-purple); color:white; box-shadow:var(--cc-offset); transition:transform .18s }
 .public-club .pub-action:hover { transform:translateY(-2px); text-decoration:none }
@@ -26,8 +27,8 @@
 .pub-tag { display:inline-block; padding:5px 12px; border:var(--edge); background:var(--cc-yellow); font-weight:800; border-radius:30px; font-size:13px; letter-spacing:.045em }
 .public-club .cc-scene { width:100% }
 .pub-art { position:relative; pointer-events:none; animation:pub-arrive .5s ease-out }
-.pub-art .cc-art { position:absolute; height:auto; width:26%; top:22%; right:0; transform:rotate(12deg); z-index:2 }
-.pub-art .cc-art:last-child { left:1%; top:12%; transform:rotate(-12deg) }
+.pub-art .cc-art { position:absolute; height:auto; width:26%; top:22%; right:3%; transform:rotate(12deg); z-index:2 }
+.pub-art .cc-art:last-child { left:3%; top:12%; transform:rotate(-12deg) }
 @keyframes pub-arrive { from { opacity:0; transform:translateY(10px) } }
 @media(max-width:960px) {
  .pub-top { flex-wrap:wrap; gap:8px; padding:12px 0; min-height:72px }
@@ -47,8 +48,9 @@
 }
 @media(max-width:540px) {
  .pub-top { font-size:14px }
- .pub-top .pub-action { display:none }
- .pub-top .pub-access:has(a:only-child) .pub-action { display:inline-flex; padding:6px; font-size:13px }
+ .pub-top .pub-access:has(a+a) .pub-action { display:none }
+ .pub-top .pub-mobile-start { display:inline-flex; color:#5137af }
+ .pub-top .pub-access .pub-action { padding:6px; font-size:13px }
  .pub-top .pub-action span { display:none }
  .pub-actions { font-size:15px }
 }
@@ -73,6 +75,7 @@
 .pub-focus button[aria-pressed=true] { background:var(--cc-mint); box-shadow:0 3px var(--cc-ink) }
 .pub-rooms { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:12px }
 .pub-rooms figure { border:var(--edge); border-radius:18px; overflow:hidden; background:var(--cc-paper); box-shadow:var(--cc-offset) }
+.pub-rooms .pub-room-art { background:var(--cc-lavender); width:100%; aspect-ratio:4/5 }
 .pub-rooms img { width:100%; aspect-ratio:4/5; object-fit:cover; display:block }
 .pub-rooms figcaption { text-align:center; font-weight:800; padding:12px 0; border-top:var(--edge) }
 .pub-rooms>div { position:absolute; left:50%; top:42%; transform:translate(-50%,-50%) rotate(-4deg); border:var(--edge); background:var(--cc-cream); padding:12px 22px; border-radius:18px; box-shadow:var(--cc-offset); text-align:center; font-size:14px; font-weight:700 }
@@ -139,7 +142,7 @@
 .pub-google-slot { width:100%; display:grid; justify-items:center }
 .pub-password { position:relative; margin-top:6px }
 .pub-password input { padding-right:72px }
-.pub-password button,.pub-switch { color:#5230b2!important; border:none; background:none; min-height:44px; padding:0 4px }
+.public-club .pub-password button,.public-club .pub-switch { color:#5230b2; border:none; background:none; min-height:44px; padding:0 4px }
 .pub-password button { position:absolute; right:8px; top:50%; transform:translateY(-50%) }
 .pub-switch:hover { text-decoration:underline }
 .pub-divider { display:flex; align-items:center; gap:10px; margin-bottom:16px; color:var(--cc-muted); font-size:14px }

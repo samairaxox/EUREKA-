@@ -29,6 +29,7 @@ export default function PublicHeader({ signedIn }) {
       <a href="#focus">Focus rooms</a>
       <a href="#games">Arcade</a>
       <a href="#desk">Study desk</a>
+      {!signedIn && <Link className="pub-mobile-start" to="/signin?mode=register">Get started ↗</Link>}
     </nav>
     <div className="pub-access">{!signedIn && <Link to="/signin">Sign in</Link>}<StartLink signedIn={signedIn}/></div>
   </header>;

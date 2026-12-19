@@ -17,7 +17,12 @@ export default function GoogleSignIn({ onCredential, onError }) {
     let cancelled = false;
 
     const init = () => {
-      if (cancelled || !window.google?.accounts?.id || !containerRef.current) return;
+      if (cancelled || !containerRef.current) return;
+      if (!window.google?.accounts?.id) {
+        setFailed(true);
+        onError('Google sign-in could not load. You can still use email.');
+        return;
+      }
       window.google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
         callback: response => {
@@ -45,15 +50,22 @@ export default function GoogleSignIn({ onCredential, onError }) {
       }
       const fail = () => {
         if (cancelled) return;
+        cancelled = true;
         setFailed(true);
         script.remove();
         onError('Google sign-in could not load. You can still use email.');
       };
-      script.addEventListener('load', init);
+      const timeout = window.setTimeout(fail, 12000);
+      const loaded = () => {
+        window.clearTimeout(timeout);
+        init();
+      };
+      script.addEventListener('load', loaded);
       script.addEventListener('error',fail);
       return () => {
         cancelled = true;
-        script.removeEventListener('load',init);
+        window.clearTimeout(timeout);
+        script.removeEventListener('load',loaded);
         script.removeEventListener('error',fail);
       };
     }

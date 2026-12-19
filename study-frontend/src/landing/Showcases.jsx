@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CLUB_TOOLS } from '../components/ClubToolGrid';
 import CuriosityIllustration from '../components/CuriosityIllustration';
@@ -32,6 +32,23 @@ export function Toolkit() {
 
 export function FocusPreview() {
   const [duration,setDuration] = useState(25);
+  const [nearby,setNearby] = useState(false);
+  const rooms = useRef(null);
+  useEffect(() => {
+    // Native lazy loading can still request both large images at the top of the page.
+    if (!window.IntersectionObserver) {
+      setNearby(true);
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setNearby(true);
+        observer.disconnect();
+      }
+    }, {rootMargin:'180px'});
+    observer.observe(rooms.current);
+    return () => observer.disconnect();
+  }, []);
   return <section className="pub-section pub-focus" id="focus">
     <div>
       <span className="pub-tag">Focus rooms</span>
@@ -42,9 +59,9 @@ export function FocusPreview() {
       </div>
       <Link className="pub-action" to="/focus">Open focus mode ↗</Link>
     </div>
-    <div className="pub-rooms">
-      <figure><img src={room} alt="" loading="lazy"/><figcaption>Curiosity Room</figcaption></figure>
-      <figure><img src={cafe} alt="" loading="lazy"/><figcaption>Rainy Café</figcaption></figure>
+    <div className="pub-rooms" ref={rooms}>
+      <figure><div className="pub-room-art">{nearby && <img src={room} alt="" loading="lazy"/>}</div><figcaption>Curiosity Room</figcaption></figure>
+      <figure><div className="pub-room-art">{nearby && <img src={cafe} alt="" loading="lazy"/>}</div><figcaption>Rainy Café</figcaption></figure>
       <div aria-live="polite">Timer preview<strong>{duration}:00</strong></div>
     </div>
   </section>;

@@ -33,3 +33,13 @@ test('reports a failed provider load without leaving an endless spinner',()=>{
   expect(onError).toHaveBeenCalled();
   expect(screen.queryByRole('status')).toBeNull();
 });
+
+test('missing provider globals after script load fall back to email',()=>{
+  const onError=jest.fn();
+  render(<GoogleSignIn onCredential={jest.fn()} onError={onError}/>);
+  const script=document.querySelector('script[src*="accounts.google.com"]');
+  act(()=>script.dispatchEvent(new Event('load')));
+  expect(onError).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('status')).toBeNull();
+  script.remove();
+});
