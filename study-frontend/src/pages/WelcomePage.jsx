@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import Euki from '../components/Euki';
+import { studyDestination } from '../landing/studyDestination';
+import '../landing/public.css';
 
 const WELCOME_MS = 1500;
 
@@ -8,25 +11,21 @@ export default function WelcomePage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const destination = location.state?.from || '/app';
-  const name = (user?.display_name || '').trim();
-  const text = name ? `Hello, ${name}.` : 'Hello.';
+  const destination = studyDestination(location.state?.from);
+  const name = user?.display_name?.trim();
 
   useEffect(() => {
-    const timer = window.setTimeout(() => navigate(destination, { replace: true }), WELCOME_MS);
+    const timer = window.setTimeout(() => navigate(destination, { replace:true }), WELCOME_MS);
     return () => window.clearTimeout(timer);
-  }, [navigate, destination]);
+  }, [navigate,destination]);
 
-  return (
-    <main className="welcome-page">
-      <div className="welcome-background" aria-hidden="true"><span /><span /><span /></div>
-      <section className="welcome-content" aria-live="polite">
-        <span className="welcome-mark" aria-hidden="true">✳</span>
-        <p className="eyebrow">YOUR STUDY SPACE IS READY</p>
-        <h1 className="welcome-title">{text}</h1>
-        <p className="welcome-caption">Let’s make learning make sense.</p>
-        <span className="welcome-progress" aria-hidden="true" />
-      </section>
-    </main>
-  );
+  return <main className="cc-shell public-club pub-welcome">
+    <section>
+      <Euki size={136}/>
+      <h1>{name ? 'Hello, ' + name + '.' : 'Hello.'}</h1>
+      <p role="status">Your study space is ready.</p>
+      <button className="pub-action" onClick={() => navigate(destination,{replace:true})}>Continue now →</button>
+      <div aria-hidden="true" style={{animationDuration:WELCOME_MS + 'ms'}}/>
+    </section>
+  </main>;
 }
