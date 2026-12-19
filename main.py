@@ -118,7 +118,7 @@ class PlanRequest(BaseModel):
     start_date: str = ""
 
 class QuizRequest(BaseModel):
-    topic: str = Field(min_length=1, max_length=2000)
+    topic: str = Field(min_length=1, max_length=10000)
     num_questions: int = Field(default=5, ge=1, le=20)
 
     @field_validator("topic")
@@ -401,7 +401,7 @@ def _create_podcast(text: str, request: Request, user: User, db: Session, *,
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail="The podcast provider is temporarily unavailable. Please retry.") from exc
     except ValueError as exc:
-        if str(exc).startswith("Groq is temporarily rate-limited"):
+        if "is temporarily rate-limited" in str(exc):
             raise HTTPException(status_code=429, detail=str(exc)) from exc
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:

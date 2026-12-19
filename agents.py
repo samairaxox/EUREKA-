@@ -12,6 +12,7 @@ import logging
 from datetime import date, datetime, timedelta
 from llm_runtime import LLM_GATE
 from podcast_errors import PodcastScriptError
+from gemini_llm import build_gemini_model, gemini_available
 from email.utils import parsedate_to_datetime
 
 load_dotenv()
@@ -95,14 +96,15 @@ def _invoke_summary(chain, payload):
         except Exception as exc:
             status = getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", None)
             message = str(exc).lower()
+            provider = getattr(exc, "provider", "Groq")
             oversized = status == 413 or any(term in message for term in ("request too large", "token limit", "context length"))
             if oversized:
-                raise ValueError("Groq rejected a bounded summary section as too large; reduce the input or split the PDF into smaller parts.") from exc
+                raise ValueError(f"{provider} rejected a bounded summary section as too large; reduce the input or split the PDF into smaller parts.") from exc
             rate_limited = status == 429 or "rate limit" in message
             transient = status in (408, 425, 500, 502, 503, 504) or isinstance(exc, (TimeoutError, ConnectionError))
             if not (rate_limited or transient) or attempt >= retries:
                 if rate_limited:
-                    raise ValueError("Groq is temporarily rate-limited. Wait briefly, then try again.") from exc
+                    raise ValueError(f"{provider} is temporarily rate-limited. Wait briefly, then try again.") from exc
                 raise
             headers = getattr(getattr(exc, "response", None), "headers", {}) or {}
             retry_after = headers.get("retry-after", headers.get("Retry-After"))
@@ -115,7 +117,7 @@ def _invoke_summary(chain, payload):
                     delay = min(8.0, 0.5 * 2 ** attempt) + random.uniform(0.05, 0.35)
             max_wait = max(1, int(os.getenv("GROQ_MAX_RETRY_WAIT_SECONDS", "120")))
             if delay > max_wait:
-                raise RuntimeError("Groq requested a longer rate-limit wait. Wait for the provider reset, then try again.") from exc
+                raise RuntimeError(f"{provider} requested a longer rate-limit wait. Wait for the provider reset, then try again.") from exc
             time.sleep(delay)
 
 
@@ -214,8 +216,14 @@ def podcast_agent(text: str, *, format: str = "Deep Dive", duration: str = "Shor
         "source. Do not add facts.\n\nMaterial:\n{text}"
     )
     podcast_max_tokens = max(1000, min(12000, int(os.getenv("PODCAST_MAX_OUTPUT_TOKENS", "5000"))))
-    podcast_llm = llm.bind(max_tokens=podcast_max_tokens, temperature=0.7)
-    concept_chain = concept_prompt | podcast_llm
+    if gemini_available():
+        # Podcast only: Gemini. All other study tools keep using Groq.
+        gemini_tokens = max(podcast_max_tokens, int(os.getenv("GEMINI_MAX_OUTPUT_TOKENS", "8192")))
+        concept_llm = build_gemini_model(max_output_tokens=gemini_tokens, temperature=0.4)
+        podcast_llm = build_gemini_model(max_output_tokens=gemini_tokens, temperature=0.7, json_output=True)
+    else:
+        podcast_llm = concept_llm = llm.bind(max_tokens=podcast_max_tokens, temperature=0.7)
+    concept_chain = concept_prompt | concept_llm
     concept_notes = []
     for chunk in chunks:
         concept_notes.append(_invoke_summary(concept_chain, {"text": chunk}).content.strip())
@@ -270,14 +278,12 @@ def podcast_agent(text: str, *, format: str = "Deep Dive", duration: str = "Shor
             raise PodcastScriptError("The podcast script contained an invalid chapter. Please try again.")
         for line in chapter["dialogue"]:
             if (isinstance(line, dict) and isinstance(line.get("text"), str) and line["text"].strip()):
+                # Keep chapter dialogue and playback in the same speaker order.
+                line["speaker"] = "HOST_A" if len(dialogue) % 2 == 0 else "HOST_B"
                 dialogue.append({"speaker": line.get("speaker"), "text": line["text"].strip(),
                                  "chapter": str(chapter.get("title") or "Episode")})
     if len(dialogue) < 4:
         raise PodcastScriptError("The podcast script did not contain enough dialogue. Please try again.")
-    # Models sometimes repeat or omit speaker labels. Preserve the spoken text
-    # and assign alternating hosts consistently for playback.
-    for index, line in enumerate(dialogue):
-        line["speaker"] = "HOST_A" if index % 2 == 0 else "HOST_B"
     return {
         "title": parsed["title"].strip()[:160],
         "description": str(parsed.get("description") or "").strip(),

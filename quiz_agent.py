@@ -76,8 +76,8 @@ def _validate_questions(parsed: list, expected_count: int) -> list:
 
 
 def quiz_agent(topic: str, num_questions: int = 5) -> list:
-    if not isinstance(topic, str) or not topic.strip() or len(topic.strip()) > 2000:
-        raise ValueError("Enter a topic between 1 and 2,000 characters.")
+    if not isinstance(topic, str) or not topic.strip() or len(topic.strip()) > 10000:
+        raise ValueError("Enter a topic between 1 and 10,000 characters.")
     if type(num_questions) is not int or not 1 <= num_questions <= 20:
         raise ValueError("Question count must be between 1 and 20.")
 
@@ -92,9 +92,27 @@ def quiz_agent(topic: str, num_questions: int = 5) -> list:
         "Rules:\n"
         "- No extra text before or after the JSON\n"
         "- No markdown formatting\n"
-        "- Just raw JSON array, nothing else"
+        "- Just raw JSON array, nothing else\n"
+        "{previous}"
     )
     chain = prompt | llm
-    with LLM_GATE:
-        result = chain.invoke({"topic": topic.strip(), "num_questions": num_questions})
-    return _validate_questions(safe_parse(result.content), num_questions)
+
+    def generate(count, previous):
+        previous_text = ""
+        if previous:
+            previous_text = "Avoid repeating these questions:\n" + "\n".join(item["question"] for item in previous)
+        with LLM_GATE:
+            result = chain.invoke({"topic": topic.strip(), "num_questions": count, "previous": previous_text})
+        try:
+            questions = _validate_questions(safe_parse(result.content), count)
+            _validate_questions(previous + questions, len(previous) + count)
+            return questions
+        except ValueError as exc:
+            logger.warning("Quiz output rejected count=%d reason=%s", count, exc)
+            if count <= 5:
+                raise
+        first_count = count // 2
+        first = generate(first_count, previous)
+        return first + generate(count - first_count, previous + first)
+
+    return generate(num_questions, [])

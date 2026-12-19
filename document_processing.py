@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import re
+import logging
 from typing import Iterable
 
 import pymupdf as fitz
@@ -10,19 +11,25 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from visual_processing import VisualProcessingError, pdf_visual_text
 
+logger = logging.getLogger(__name__)
+
 
 class DocumentProcessingError(ValueError):
     """The uploaded document cannot be safely read as text."""
 
 
-def _page_text(page, number: int) -> str:
+def _page_text(page, number: int, *, vision_state=None) -> str:
     text = _normalize_page_text(page.get_text("text") or "")
     # Charts can be vector drawings even on pages with selectable text.
-    if os.getenv("DOCUMENT_VISION_ENABLED", "true").lower() == "true":
+    if os.getenv("DOCUMENT_VISION_ENABLED", "true").lower() == "true" and (vision_state is None or vision_state["enabled"]):
         try:
             visual = pdf_visual_text(page, number)
-        except VisualProcessingError as exc:
-            raise DocumentProcessingError(str(exc)) from exc
+        except VisualProcessingError:
+            # Continue with selectable text when optional visual analysis fails.
+            if vision_state is not None:
+                vision_state["enabled"] = False
+            logger.warning("PDF visual analysis unavailable at page %d; continuing with text", number)
+            return text
         if visual:
             text = f"{text}\n[Visual content on page {number}]\n{visual}".strip()
     return text
@@ -48,9 +55,10 @@ def extract_pdf_pages(source: bytes | bytearray | str, *, min_chars: int | None 
         total_pages = len(doc)
         pages = []
         total_chars = 0
+        vision_state = {"enabled": True}
         for page_index in range(total_pages):
             try:
-                text = _page_text(doc.load_page(page_index), page_index + 1)
+                text = _page_text(doc.load_page(page_index), page_index + 1, vision_state=vision_state)
             except DocumentProcessingError:
                 raise
             except Exception as exc:
@@ -133,9 +141,10 @@ def extract_pdf_chunks(
         )
         chunks = []
         total_chars = 0
+        vision_state = {"enabled": True}
         for page_index in range(total_pages):
             try:
-                text = _page_text(doc.load_page(page_index), page_index + 1)
+                text = _page_text(doc.load_page(page_index), page_index + 1, vision_state=vision_state)
             except DocumentProcessingError:
                 raise
             except Exception as exc:
