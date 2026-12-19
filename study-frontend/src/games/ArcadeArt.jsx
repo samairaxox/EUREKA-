@@ -30,5 +30,9 @@ export default function ArcadeArt({ id }) {
     {id === 'digital-escape' && <><path d="M88 117V61a42 42 0 0184 0v56Z" fill="#514684"/><path d="M102 117V61a28 28 0 0156 0v56Z" fill="#292b35"/><path d="M74 119h112M88 63h14m56 0h14m-42-44v14" stroke={yellow}/><g transform="rotate(-30 130 80)" fill={yellow}><path d="M95 71h87v26h-12V86h-11v9h-12V84H95Z"/><circle cx="93" cy="78" r="22"/><circle cx="93" cy="78" r="8" fill="#514684"/></g></>}
     {id === 'matching-pairs' && <><Tag x={87} y={70} w={65} h={90} angle={-14} label="H₂O"/><Tag x={132} y={67} w={65} h={90} angle={4} label="✦" color={lilac}/><Tag x={175} y={76} w={65} h={90} angle={16} label="≈" color="#fffefa"/></>}
     {id === 'categorization-sort' && <>{[mint,yellow,'#ffa78c'].map((color,i)=><g key={i}><Tag x={68+i*62} y={94} color={color} label={['○','△','□'][i]}/><path d={`M${40+i*62} 76h56`}/></g>)}<circle cx="68" cy="44" r="12" fill={mint}/><path d="M130 17l15 26h-30Z" fill={yellow}/><rect x="181" y="34" width="22" height="22" fill="#ffa78c"/></>}
+    {id === 'concept-quest' && <><circle cx="52" cy="58" r="19" fill="#fffefa"/><path d="M44 52q3-6 10-7" stroke={lilac}/><path d="m66 72 14 14" strokeWidth="7"/>
+      <rect x="88" y="72" width="88" height="46" rx="7" fill="#ffa78c"/><path d="M88 72V62c0-14 18-24 44-24s44 10 44 24v10Z" fill={yellow}/><path d="M88 72h88M114 42v76m36-76v76"/>
+      <rect x="123" y="66" width="18" height="20" rx="4" fill="white"/><circle cx="132" cy="76" r="2.5" fill="#292b35" stroke="none"/>
+      <path d="M182 52l28-6 28 6v42l-28-6-28 6Z" fill="#fffefa"/><path d="M210 46v42"/><path d="M218 60l12 12m0-12-12 12" stroke="#e8573d"/><path d="M132 14v12m-6-6h12" stroke={yellow}/></>}
   </svg>;
 }

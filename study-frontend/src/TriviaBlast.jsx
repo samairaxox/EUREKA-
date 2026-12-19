@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { getStreakStats, markTodayAsStudied, toLocalDateString } from './streak';
 import { profileApi } from './api/auth';
 import { useProgress } from './progress/ProgressContext';
+import { TRIVIA_EXTRA } from './games/bank/trivia';
 
-const QUESTION_SECONDS = 10;
-const DAILY_QUESTION_COUNT = 5;
+const QUESTION_SECONDS = 12;
+export const DAILY_QUESTION_COUNT = 8;
 const DAILY_TRIVIA_EVENT = 'eureka:daily-trivia-updated';
 
 const TRIVIA_QUESTIONS = [
@@ -61,6 +62,8 @@ const TRIVIA_QUESTIONS = [
   { question: 'Which famous sports trophy is made from 18-carat gold?', options: ['The Ashes urn', 'The FIFA World Cup Trophy', 'The Stanley Cup', 'The Davis Cup'], answer: 'The FIFA World Cup Trophy', fact: 'The current FIFA World Cup Trophy is made of 18-carat gold and weighs about 6.2 kilograms.' },
 ];
 
+const ALL_TRIVIA = [...TRIVIA_QUESTIONS, ...TRIVIA_EXTRA];
+
 function seededDailyQuestions(date) {
   let seed = 2166136261;
   for (const character of date) seed = Math.imul(seed ^ character.charCodeAt(0), 16777619) >>> 0;
@@ -71,7 +74,7 @@ function seededDailyQuestions(date) {
     value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
     return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
   };
-  const shuffled = [...TRIVIA_QUESTIONS];
+  const shuffled = [...ALL_TRIVIA];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
     const other = Math.floor(random() * (index + 1));
     [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
@@ -178,9 +181,9 @@ export default function TriviaBlast() {
   };
 
   const messageForScore = value => {
-    if (value === 5) return 'GENIUS! 🧠';
-    if (value >= 3) return 'Not bad! 💪';
-    if (value === 1) return 'Keep learning! 📚';
+    if (value === DAILY_QUESTION_COUNT) return 'GENIUS! 🧠';
+    if (value >= DAILY_QUESTION_COUNT * 0.6) return 'Not bad! 💪';
+    if (value >= 1) return 'Keep learning! 📚';
     return 'Every question is a new discovery! ✨';
   };
 
@@ -192,7 +195,7 @@ export default function TriviaBlast() {
           <h2>{phase === 'complete' ? 'Come back tomorrow!' : 'Daily Trivia ✨'}</h2>
           {phase === 'complete' ? (
             <>
-              <p>You scored <strong>{todayScore} / {DAILY_QUESTION_COUNT}</strong> today. Your daily set is complete—come back tomorrow for five fresh questions.</p>
+              <p>You scored <strong>{todayScore} / {DAILY_QUESTION_COUNT}</strong> today. Your daily set is complete—come back tomorrow for a fresh set of questions.</p>
               <div className="show-daily-stats">
                 <span>🔥 <strong>{currentStreak}</strong> day study streak</span>
                 <span>📅 <strong>{totalDaysPlayed}</strong> days played</span>
@@ -201,7 +204,7 @@ export default function TriviaBlast() {
             </>
           ) : (
             <>
-              <p>Play today’s 5 questions! A fresh, date-picked set every day. Ten seconds per question.</p>
+              <p>Play today’s {DAILY_QUESTION_COUNT} questions! A fresh, date-picked set every day, drawn from over a hundred. {QUESTION_SECONDS} seconds per question.</p>
               <button className="ac-primary" type="button" onClick={() => { setRound(seededDailyQuestions(toLocalDateString())); setQuestionIndex(0); setScore(0); setSecondsLeft(QUESTION_SECONDS); setFeedback(''); setSelectedOption(null); setPhase('playing'); }}>Play today’s questions <span>→</span></button>
             </>
           )}

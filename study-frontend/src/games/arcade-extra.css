@@ -1,0 +1,62 @@
+/* Concept Quest and the wider Sorting game. Uses the same tokens as arcade.css. */
+[data-game="concept-quest"] { --accent:#b9e36f; --wash:#f1fadb }
+
+.arcade .ac-bins[data-bins="3"] { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.arcade .ac-bins[data-bins="3"] section:nth-child(3) { background:#ffd0e4 }
+@container (max-width:560px) { .arcade .ac-bins[data-bins="3"] { grid-template-columns:1fr } }
+
+.arcade .cq { display:grid; gap:14px; text-align:left; justify-items:stretch }
+.arcade .cq h1, .arcade .cq h2 { text-align:left }
+.cq-hud { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-weight:800 }
+.cq-chip { background:var(--accent); border:var(--edge); border-radius:22px; padding:5px 14px }
+.arcade .cq .cq-title { font-size:clamp(26px,5cqi,40px) }
+.cq-intro { color:var(--cc-muted); font-weight:700; line-height:1.4 }
+
+.cq-trail { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+.cq-trail li { position:relative; display:grid; justify-items:center; gap:6px; font-weight:800; text-align:center }
+.cq-trail li:not(:last-child)::after { content:""; position:absolute; top:20px; left:calc(50% + 26px); right:calc(-50% + 26px); border-top:3px dashed var(--cc-ink) }
+.cq-trail li.is-done:not(:last-child)::after { border-top-style:solid }
+.cq-node { display:grid; place-items:center; width:42px; height:42px; border:var(--edge); border-radius:50%; background:var(--cc-paper); font-size:18px }
+.cq-trail .is-done .cq-node { background:var(--accent) }
+.cq-trail .is-active .cq-node { background:var(--cc-yellow); box-shadow:0 3px var(--cc-ink) }
+.cq-trail .is-locked { opacity:.65 }
+.cq-node-label { font-size:14px }
+.arcade .cq progress { width:100%; accent-color:#4a7a12 }
+
+.cq-story { border:var(--edge); border-radius:16px; padding:clamp(14px,3cqi,26px); display:grid; gap:10px; background:radial-gradient(#e9dcae 1px,transparent 1px) 0 0/16px 16px,#fffaf0 }
+.cq-text { font-size:clamp(16px,2.4cqi,19px); line-height:1.5 }
+.arcade .cq .cq-question { font-size:clamp(20px,3.4cqi,28px); line-height:1.25 }
+.arcade .cq .puzzle-options { margin-bottom:0 }
+.arcade .cq .puzzle-option { text-align:left; justify-content:flex-start }
+.arcade .cq .puzzle-option:disabled:not(.is-right):not(.is-wrong) { opacity:.6 }
+.arcade .cq .puzzle-option.is-wrong { text-decoration:line-through; text-decoration-thickness:2px }
+.cq-feedback { border:var(--edge); border-radius:12px; padding:12px 14px; background:var(--cc-paper); line-height:1.45; min-height:3.4em }
+.cq-feedback.is-good { background:#e2f5c8 }
+.cq-feedback.is-try { background:#ffe6da }
+
+.cq-setup { display:grid; justify-items:center; gap:14px }
+.cq-setup .ac-art { border:var(--edge); border-radius:16px; max-width:360px }
+.cq-subjects { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); gap:12px; width:100% }
+.arcade .cq-subject { display:grid; justify-items:center; gap:4px; min-height:84px; background:var(--cc-paper); color:var(--cc-ink); padding:10px }
+.arcade .cq-subject span { font-size:28px }
+
+.cq-status { display:grid; justify-items:center; gap:12px; min-height:240px; align-content:center }
+.cq-levelup { justify-items:center; text-align:center }
+.arcade .cq-levelup h1 { text-align:center }
+.cq-bigstars { display:flex; gap:6px; font-size:52px; line-height:1 }
+.cq-bigstars span { color:#fff; -webkit-text-stroke:2px var(--cc-ink) }
+.cq-bigstars span.on { color:var(--cc-yellow) }
+.cq-unlock { font-weight:700 }
+
+@media (prefers-reduced-motion:no-preference) {
+  .cq-bigstars span.on { animation:cq-pop .4s ease-out both }
+  .cq-bigstars span.on:nth-child(2) { animation-delay:.12s }
+  .cq-bigstars span.on:nth-child(3) { animation-delay:.24s }
+}
+@keyframes cq-pop { from { transform:scale(.3) rotate(-25deg); opacity:0 } to { transform:none; opacity:1 } }
+@container (max-width:500px) {
+  .cq-node-label { font-size:12px }
+  .cq-trail li:not(:last-child)::after { left:calc(50% + 24px); right:calc(-50% + 24px) }
+}
+.cq-node-label .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap }
+.puzzle-explain { display:block; margin-top:6px; font-weight:600; line-height:1.4 }

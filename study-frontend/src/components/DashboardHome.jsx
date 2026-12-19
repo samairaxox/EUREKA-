@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useProgress } from '../progress/ProgressContext';
 import { useAuth } from '../auth/AuthContext';
 import { NotesCard, ChecklistsCard, DailyThought } from './WorkspaceCards';
-import { DAILY_TRIVIA_EVENT, getDailyTriviaStatus } from '../TriviaBlast';
+import { DAILY_QUESTION_COUNT, DAILY_TRIVIA_EVENT, getDailyTriviaStatus } from '../TriviaBlast';
 import EukiScene from './EukiScene';
 import CompactActivity from './CompactActivity';
 import FocusRoomArt from './FocusRoomArt';
@@ -87,7 +87,7 @@ export default function DashboardHome({ onOpenGame }) {
         <CuriosityIllustration kind={id}/><span><strong>{title}</strong><small>{desc}</small></span><span aria-hidden="true">→</span>
       </button>)}</div>
       <button type="button" className="cc-daily" onClick={() => onOpenGame('trivia-blast')}>
-        <span aria-hidden="true">🧠</span><span><strong>{daily.playedToday ? 'Daily Trivia completed' : 'Daily Trivia'}</strong><small>{daily.playedToday ? 'Come back tomorrow' : "Play today's 5 questions"}</small></span><span aria-hidden="true">→</span>
+        <span aria-hidden="true">🧠</span><span><strong>{daily.playedToday ? 'Daily Trivia completed' : 'Daily Trivia'}</strong><small>{daily.playedToday ? 'Come back tomorrow' : `Play today's ${DAILY_QUESTION_COUNT} questions`}</small></span><span aria-hidden="true">→</span>
       </button>
     </section>
 

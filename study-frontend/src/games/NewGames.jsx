@@ -3,42 +3,35 @@ import ArcadeArt from './ArcadeArt';
 import { GameResults } from './GameShell';
 import { useEffect, useState } from 'react';
 import { readBest, saveBest } from './highScores';
+import { ROOM_OPENINGS, ROOM_STORIES, buildEscapeRun, isCorrect } from './bank/escape';
+import { PAIR_PACKS, SORT_PACKS, drawPairs, drawSortCards } from './bank/pairs';
+import './arcade-extra.css';
 
-const escapeRooms = [
-  { room: 'The Observatory', story: 'A storm has locked the observatory. Decode the star chart to open the first door.', clue: 'Multiply the number of sides on a hexagon by 2.', answer: '12', hint: 'A hexagon has six sides.', next: 'The telescope points to a clock. Its hands show 3:15.' },
-  { room: 'The Clockwork Hall', story: 'A brass clock guards the next passage. Find the missing number in its sequence.', clue: '2, 6, 12, 20, 30, ?', answer: '42', hint: 'The gaps grow by two each time.', next: 'The clock stops. A brass key opens the archive.' },
-  { room: 'The Archive', story: 'The archive exit is sealed. Solve its final academic riddle.', clue: 'What is the only even prime number?', answer: '2', hint: 'It is the smallest prime.', next: 'The archive door unlocks. You escaped!' },
-];
-
-const pairs = [
-  ['Photosynthesis', 'Plants convert light into chemical energy'], ['Mitosis', 'Cell division producing two matching cells'],
-  ['Evaporation', 'Liquid changes into gas'], ['Molecule', 'Two or more atoms bonded together'],
-  ['Gravity', 'Attraction between objects with mass'], ['Ecosystem', 'Organisms interacting with their environment'],
-];
-const packs = { Science: pairs, Geography: [['Peninsula', 'Land surrounded by water on three sides'], ['Equator', 'Line at zero degrees latitude'], ['Delta', 'Landform at a river mouth'], ['Archipelago', 'A chain or group of islands'], ['Glacier', 'A slow-moving mass of ice'], ['Isthmus', 'Narrow land joining two larger land areas']] };
-
-const sortPacks = {
-  'Living things': { bins: ['Mammal', 'Not a mammal'], cards: [['Dolphin', 0], ['Bat', 0], ['Penguin', 1], ['Frog', 1], ['Whale', 0], ['Lizard', 1], ['Elephant', 0], ['Salmon', 1]] },
-  'Technology': { bins: ['Hardware', 'Software'], cards: [['Keyboard', 0], ['Operating system', 1], ['Graphics card', 0], ['Web browser', 1], ['SSD', 0], ['Spreadsheet app', 1], ['Microphone', 0], ['Video editor', 1]] },
-  'Energy': { bins: ['Renewable', 'Non-renewable'], cards: [['Wind', 0], ['Coal', 1], ['Solar', 0], ['Natural gas', 1], ['Hydropower', 0], ['Oil', 1], ['Geothermal', 0], ['Uranium', 1]] },
-};
+const packs = PAIR_PACKS;
+const sortPacks = SORT_PACKS;
+const POINTS_PER_ROOM = 10;
+// The archive scene has three drawings. Observatory and clock rooms keep theirs, every other room shows the vault door.
+const SCENE = { 'The Observatory': 0, 'The Clockwork Hall': 1 };
 
 export function DigitalEscape({ onExit }) {
   const [started, setStarted] = useState(false);
+  const [run, setRun] = useState(() => buildEscapeRun());
   const [room, setRoom] = useState(0);
   const [answer, setAnswer] = useState('');
   const [hints, setHints] = useState(0);
   const [feedback, setFeedback] = useState('');
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(() => readBest('digital-escape'));
-  const done = room >= escapeRooms.length;
-  const stage = escapeRooms[room];
+  const done = room >= run.length;
+  const stage = run[room];
+  const maxScore = run.length * POINTS_PER_ROOM;
 
   useEffect(() => {
     if (done) setBest(saveBest('digital-escape', score));
   }, [done, score]);
 
   const restart = () => {
+    setRun(buildEscapeRun());
     setRoom(0);
     setAnswer('');
     setHints(0);
@@ -48,40 +41,40 @@ export function DigitalEscape({ onExit }) {
   };
   const submit = event => {
     event.preventDefault();
-    if (answer.trim().toLowerCase() !== stage.answer.toLowerCase()) {
+    if (!isCorrect(stage, answer)) {
       setFeedback('Still locked. Recheck the clue.');
       return;
     }
-    setScore(score + Math.max(1, 10 - hints * 2));
-    setFeedback(stage.next);
+    setScore(score + Math.max(1, POINTS_PER_ROOM - hints * 2));
+    setFeedback(ROOM_OPENINGS[room % ROOM_OPENINGS.length]);
     setRoom(room + 1);
     setAnswer('');
     setHints(0);
   };
 
-  if (done) return <GameResults title="You escaped the archive!" score={score} best={best}
-    stats={[[ 'Rooms unlocked', '3 / 3' ], [ 'Points', score + ' / 30' ]]} onReplay={restart} onExit={onExit}/>;
+  if (done) return <GameResults title="You escaped!" score={score} best={best}
+    stats={[[ 'Rooms unlocked', `${run.length} / ${run.length}` ], [ 'Points', `${score} / ${maxScore}` ]]} onReplay={restart} onExit={onExit}/>;
 
   return <section className="ac-archive">
-    <ArchiveScene room={room}/>
+    <ArchiveScene room={SCENE[stage.room] ?? 2}/>
     {!started ? <div className="archive-desk">
-      <span className="ac-label">The archive · Three locks</span>
+      <span className="ac-label">The archive · Five locks</span>
       <h1>Digital Escape Rooms</h1>
-      <p>Solve three puzzles to escape the archive. Each lock is worth ten points. Revealing a hint costs two.</p>
+      <p>Solve five puzzles to escape. The rooms change every run and the puzzles get harder as you go. Each lock is worth ten points. Revealing a hint costs two.</p>
       <button onClick={restart}>Start game</button>
     </div> : <div className="archive-desk">
       <header className="ac-row">
-        <span>Room {room+1} of {escapeRooms.length}</span>
-        <span aria-hidden="true">{escapeRooms.map((r,i) =>
-          <b key={r.room} className={i === room ? 'active' : ''}>{i < room ? '✓' : i+1}</b>)}</span>
+        <span>Room {room+1} of {run.length}</span>
+        <span aria-hidden="true">{run.map((r,i) =>
+          <b key={r.clue} className={i === room ? 'active' : ''}>{i < room ? '✓' : i+1}</b>)}</span>
         <span>Score {score}</span>
       </header>
       <h1>{stage.room}</h1>
-      <p>{stage.story}</p>
+      <p>{ROOM_STORIES[stage.room][room % 2]}</p>
       <strong className="archive-note">{stage.clue}</strong>
       <form onSubmit={submit}>
-        <input aria-label="Your answer" placeholder="Enter code" inputMode="numeric" required
-          value={answer} onChange={event => setAnswer(event.target.value)} autoComplete="off"/>
+        <input aria-label="Your answer" placeholder="Enter your answer" required
+          value={answer} onChange={event => setAnswer(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck="false"/>
         <button type="submit" disabled={!answer.trim()}>Unlock</button>
       </form>
       {hints ? <p role="status">Hint · {stage.hint}</p> :
@@ -103,6 +96,12 @@ function PackSetup({ id, title, children, packs, pack, onChange, onStart }) {
   </section>;
 }
 
+/** Turns pairs into shuffled term and definition cards. Exported so the shuffle can be tested with a fixed random source. */
+export function buildDeck(pairs, rng = Math.random) {
+  return pairs.flatMap(([term, definition], pair) => [{ id: `${pair}-a`, pair, text: term }, { id: `${pair}-b`, pair, text: definition }])
+    .map(card => [rng(), card]).sort((a, b) => a[0] - b[0]).map(entry => entry[1]);
+}
+
 export function MatchingPairs({ onExit = () => {} }) {
   const [pack, setPack] = useState('Science');
   const [cards, setCards] = useState([]);
@@ -111,13 +110,13 @@ export function MatchingPairs({ onExit = () => {} }) {
   const [seconds, setSeconds] = useState(0);
   const [started, setStarted] = useState(false);
   const [best, setBest] = useState(() => readBest('matching-pairs'));
+  const pairCount = cards.length / 2;
   const matched = cards.filter(card => card.matched).length / 2;
-  const done = started && cards.length > 0 && matched === cards.length / 2;
+  const done = started && cards.length > 0 && matched === pairCount;
   useEffect(() => { if (!started || done) return undefined; const timer = window.setInterval(() => setSeconds(value => value + 1), 1000); return () => window.clearInterval(timer); }, [started, done]);
   useEffect(() => { if (done) setBest(saveBest('matching-pairs', Math.max(1, 1000 - moves * 25 - seconds))); }, [done, moves, seconds]);
   const start = () => {
-    const shuffled = packs[pack].flatMap(([term, definition], pair) => [{ id: `${pair}-a`, pair, text: term }, { id: `${pair}-b`, pair, text: definition }]).sort(() => Math.random() - .5);
-    setCards(shuffled);
+    setCards(buildDeck(drawPairs(packs[pack])));
     setSelected([]);
     setMoves(0);
     setSeconds(0);
@@ -141,14 +140,14 @@ export function MatchingPairs({ onExit = () => {} }) {
   };
 
   if (!started) return <PackSetup id="matching-pairs" title="Matching Pairs" packs={packs} pack={pack} onChange={setPack} onStart={start}>
-    Find six terms and their definitions. Each move costs 25 points and each second costs one.
+    Find eight terms and their definitions. Each round draws a new set from the pack. Each move costs 25 points and each second costs one.
   </PackSetup>;
-  if (done) return <GameResults title="All six pairs found!" score={Math.max(1, 1000 - moves * 25 - seconds)}
-    stats={[[pack, '6 pairs'], ['Moves', moves], ['Time', seconds + 's']]} best={best} onReplay={start} onExit={onExit}/>;
+  if (done) return <GameResults title={`All ${pairCount} pairs found!`} score={Math.max(1, 1000 - moves * 25 - seconds)}
+    stats={[[pack, `${pairCount} pairs`], ['Moves', moves], ['Time', seconds + 's']]} best={best} onReplay={start} onExit={onExit}/>;
 
   return <section className="ac-panel ac-table">
     <header className="ac-row"><h1>Matching Pairs</h1><strong>{moves} moves · {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</strong></header>
-    <p role="status">{pack} · {matched} / 6 pairs · {selected.length === 2 ? 'Try another pair' : selected.length ? 'Find its match' : 'Choose a card'}</p>
+    <p role="status">{pack} · {matched} / {pairCount} pairs · {selected.length === 2 ? 'Try another pair' : selected.length ? 'Find its match' : 'Choose a card'}</p>
     <div className="ac-deck">{cards.map((card,i) => {
       const face = card.matched || selected.includes(card.id);
       return <button key={card.id} onClick={() => flip(card)} aria-label={face ? card.text : 'Face-down card ' + (i+1)}
@@ -179,7 +178,7 @@ export function CategorizationSort({ onExit }) {
   }, [done, score]);
 
   const start = () => {
-    setItems([...pack.cards].sort(() => Math.random() - .5));
+    setItems(drawSortCards(pack));
     setAnswers([]);
     setDragged(null);
   };
@@ -189,7 +188,7 @@ export function CategorizationSort({ onExit }) {
   };
   if (!items.length) return <PackSetup id="categorization-sort" title="Categorization Sorting"
     packs={sortPacks} pack={topic} onChange={setTopic} onStart={start}>
-    Drag each concept into its category or choose a bin with a tap, click or keyboard. Each correct choice earns one point.
+    Sort twelve concepts into their categories. Drag each card into a bin, or choose a bin with a tap, click or keyboard. Each correct choice earns one point, and every round draws a new mix of cards.
   </PackSetup>;
   if (done) return <GameResults title="Sorting complete" score={score} best={best}
     stats={[[topic, score + ' / ' + items.length], ['Last card', feedback]]} onReplay={start} onExit={onExit}/>;
@@ -208,7 +207,7 @@ export function CategorizationSort({ onExit }) {
         <small className="ac-label">Unsorted</small>{items[index][0]}
       </div>
     </div>
-    <div className="ac-bins">{pack.bins.map((bin,i) =>
+    <div className="ac-bins" data-bins={pack.bins.length}>{pack.bins.map((bin,i) =>
       <section key={bin} onDragOver={event => event.preventDefault()} onDrop={event => {
         event.preventDefault();
         if (dragged === index && event.dataTransfer.getData('text/plain') === String(index)) classify(i);

@@ -123,7 +123,7 @@ export default function Podcast() {
   }
   function selectFiles(event) {
     const selected = Array.from(event.target.files || []); event.target.value = '';
-    if (selected.some(file => !/\.(pdf|txt|docx|pptx|png|jpe?g|webp)$/i.test(file))) {
+    if (selected.some(file => !/\.(pdf|txt|docx|pptx|png|jpe?g|webp)$/i.test(file.name))) {
       setError('Add PDF, Word, PowerPoint, text, PNG, JPEG, or WebP files.'); return;
     }
     if (files.length + selected.length > 8) { setError('Choose up to 8 source files.'); return; }

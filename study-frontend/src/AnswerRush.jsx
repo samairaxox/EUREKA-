@@ -1,17 +1,26 @@
 import ArcadeArt, { Player } from './games/ArcadeArt';
 import { StudyError } from './components/StudyWorkspace';
 import { useEffect, useRef, useState } from "react";
-import { api } from './api/client';
+import { RUSH_BANK, RUSH_SUBJECTS } from './games/bank/rush';
 import "./AnswerRush.css";
 
 const FEEDBACK_TIME = 420;
+const RUN_LENGTH = 12;
+const MIXED = 'Mixed';
+
+/** Draws a fresh random run from the offline bank, so every game is different. */
+export function buildRushRun(subject, rng = Math.random, length = RUN_LENGTH) {
+  const pool = subject === MIXED ? RUSH_BANK : RUSH_BANK.filter(item => item.subject === subject);
+  return pool.map(item => [rng(), item]).sort((a, b) => a[0] - b[0]).slice(0, length).map(entry => entry[1])
+    .map(item => ({ ...item, options: item.options.map(option => [rng(), option]).sort((a, b) => a[0] - b[0]).map(entry => entry[1]) }));
+}
 
 function fallMs(round, lane) {
   return 1000 * Math.max(2.2, (6.4 - round * .42) * [1.08, .94, 1.16, 1][lane]);
 }
 
 export default function AnswerRush() {
-  const [topic, setTopic] = useState("");
+  const [topic, setTopic] = useState(MIXED);
   const [questions, setQuestions] = useState([]);
   const [questionIndex, setQuestionIndex] = useState(0);
   const [score, setScore] = useState(0);
@@ -21,12 +30,9 @@ export default function AnswerRush() {
   const [phase, setPhase] = useState("setup");
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [gameOverReason, setGameOverReason] = useState("");
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const locked = useRef(false);
-  const request = useRef(null);
-  useEffect(() => () => request.current?.abort(), []);
   const [remaining, setRemaining] = useState(0);
   const currentQuestion = questions[questionIndex];
 
@@ -48,36 +54,22 @@ export default function AnswerRush() {
     return () => { clearInterval(clock); clearTimeout(timeout); };
   }, [phase, questionIndex, currentQuestion]);
 
-  const startGame = async () => {
-    if (!topic.trim() || loading || request.current) return;
-    request.current = new AbortController();
-    setLoading(true);
-    setError("");
-    try {
-      const response = await api.post(`/quiz`, {
-        topic: topic.trim(),
-        num_questions: 10,
-      }, { signal: request.current.signal });
-      const generatedQuestions = response.data?.questions;
-      if (!Array.isArray(generatedQuestions) || !generatedQuestions.length || generatedQuestions.slice(0, 10).some(q =>
-        !q?.question || !Array.isArray(q.options) || q.options.length !== 4 || !q.options.includes(q.answer))) {
-        throw new Error("The backend returned no questions. Try another topic.");
-      }
-      setQuestions(generatedQuestions.slice(0, 10));
-      setQuestionIndex(0);
-      setScore(0);
-      setStreak(0);
-      setBestStreak(0);
-      setQuestionsAnswered(0);
-      setSelectedAnswer(null);
-      setGameOverReason("");
-      setPhase("playing");
-    } catch (requestError) {
-      setError("Couldn’t load a playable set. Try again or change the topic.");
-    } finally {
-      request.current = null;
-      setLoading(false);
+  const startGame = () => {
+    const run = buildRushRun(topic);
+    if (!run.length) {
+      setError("No questions are available for this subject. Pick another one.");
+      return;
     }
+    setError("");
+    setQuestions(run);
+    setQuestionIndex(0);
+    setScore(0);
+    setStreak(0);
+    setBestStreak(0);
+    setQuestionsAnswered(0);
+    setSelectedAnswer(null);
+    setGameOverReason("");
+    setPhase("playing");
   };
 
   useEffect(() => {
@@ -116,7 +108,6 @@ export default function AnswerRush() {
   const changeTopic = () => {
     setPhase("setup");
     setQuestions([]);
-    setTopic("");
     setError("");
     setGameOverReason("");
   };
@@ -126,21 +117,16 @@ export default function AnswerRush() {
       <section className="ac-panel rush-start">
         <ArcadeArt id="answer-rush"/>
         <h1>Answer Rush</h1>
-        <p className="answer-rush-copy">Ten questions. Four answers. Keep the right bubbles off the ground and your streak alive.</p>
+        <p className="answer-rush-copy">Twelve questions. Four answers. Keep the right bubbles off the ground and your streak alive. One wrong bubble ends the run.</p>
         <div className="field answer-rush-topic-field">
-          <label className="field-label" htmlFor="answer-rush-topic">Choose a topic</label>
-          <input
-            id="answer-rush-topic"
-            type="text" maxLength={2000} disabled={loading}
-            value={topic}
-            placeholder="e.g. Cell Biology, World History..."
-            onChange={event => setTopic(event.target.value)}
-            onKeyDown={event => event.key === "Enter" && startGame()}
-          />
+          <label className="field-label" htmlFor="answer-rush-topic">Choose a subject</label>
+          <select id="answer-rush-topic" value={topic} onChange={event => setTopic(event.target.value)}>
+            {[MIXED, ...RUSH_SUBJECTS].map(subject => <option key={subject} value={subject}>{subject}</option>)}
+          </select>
         </div>
         <StudyError>{error}</StudyError>
-                <button className="ac-primary" type="button" onClick={startGame} disabled={loading || !topic.trim()}>
-          {loading ? <><span className="spin" /> Getting questions...</> : <>Start Game <span aria-hidden="true">→</span></>}
+                <button className="ac-primary" type="button" onClick={startGame}>
+          Start Game <span aria-hidden="true">→</span>
         </button>
       </section>
     );
@@ -158,10 +144,10 @@ export default function AnswerRush() {
           <div className="answer-rush-stat"><strong>{questionsAnswered} / {questions.length}</strong><span>Questions answered</span></div>
         </div>
         <div className="ac-actions">
-          <button className="ac-primary" type="button" onClick={startGame} disabled={loading}>
-            {loading ? "Getting questions..." : "Play Again"}
+          <button className="ac-primary" type="button" onClick={startGame}>
+            Play Again
           </button>
-          <button className="ac-secondary" type="button" onClick={changeTopic}>Change Topic</button>
+          <button className="ac-secondary" type="button" onClick={changeTopic}>Change Subject</button>
         </div>
       </section>
     );

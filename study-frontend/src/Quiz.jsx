@@ -4,6 +4,8 @@ import { profileApi } from './api/auth';
 import { PdfPicker, StudyError, StudyFeedback, StudyHeader, StudyPanel, useResultFocus, validatePdf } from './components/StudyWorkspace';
 import { AnswerOptions, ResultMetrics, StudyComplete, StudyProgress, useQuestionFocus } from './components/StudyInteraction';
 
+const MAX_QUIZ_TOPIC_LENGTH = 10000;
+
 export default function Quiz() {
   const [topic, setTopic] = useState('');
   const [count, setCount] = useState('5');
@@ -35,7 +37,7 @@ export default function Quiz() {
       const form = new FormData(); form.append('file', file);
       const { data } = await api.post('/extract-pdf', form, { timeout: LONG_AI_TIMEOUT_MS });
       if (!data?.text?.trim()) setPdfError(data?.error || 'No readable text was found in this PDF.');
-      else if (data.text.length > 2000) setPdfError('This PDF exceeds the 2,000-character topic limit. Paste a shorter excerpt instead.');
+      else if (data.text.length > MAX_QUIZ_TOPIC_LENGTH) setPdfError('This PDF exceeds the 10,000-character topic limit. Paste a shorter excerpt instead.');
       else { setTopic(data.text); setError(''); }
     } catch (err) { setPdfError(errorMessage(err, 'The PDF could not be read.')); }
     finally { busy.current = false; setExtracting(false); }
@@ -45,7 +47,7 @@ export default function Quiz() {
     event?.preventDefault();
     const n = Number(count);
     if (busy.current) return;
-    if (!topic.trim() || topic.trim().length > 2000 || !Number.isInteger(n) || n < 1 || n > 20) {
+    if (!topic.trim() || topic.trim().length > MAX_QUIZ_TOPIC_LENGTH || !Number.isInteger(n) || n < 1 || n > 20) {
       setError('Enter a topic and a whole number of questions between 1 and 20.'); return;
     }
     busy.current = true; setLoading(true); setError('');
@@ -76,7 +78,7 @@ export default function Quiz() {
     {view === 'setup' && <div className="sw-columns">
       <StudyPanel title="Build a quiz" eyebrow="01 · Setup"><form onSubmit={generate} noValidate>
         <label className="sw-label" htmlFor="quiz-topic">Topic or notes</label>
-        <textarea id="quiz-topic" value={topic} maxLength={2000} disabled={loading || extracting} onChange={e => setTopic(e.target.value)} placeholder="Enter a topic or paste notes…"/>
+        <textarea id="quiz-topic" value={topic} maxLength={MAX_QUIZ_TOPIC_LENGTH} disabled={loading || extracting} onChange={e => setTopic(e.target.value)} placeholder="Enter a topic or paste notes…"/>
         <p className="sw-help">Use text from your notes or PDF to guide the questions.</p>
         <PdfPicker onFile={importPdf} disabled={loading || extracting} label={extracting ? 'Extracting text…' : 'Import PDF text'} error={pdfError}/>
         <label className="sw-label" htmlFor="quiz-count">Number of questions</label>

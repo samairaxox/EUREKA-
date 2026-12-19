@@ -8,7 +8,7 @@ const PREVIEWS = {
   focus: { kicker: 'A QUIET POCKET OF TIME', title: 'Make room for deep work.', rows: ['Choose a duration', 'Settle into one task', 'Take a break after'], mark: '25' },
   notes: { kicker: 'YOUR PERSONAL WORKSPACE', title: 'Keep the useful bits close.', rows: ['Save a note', 'Make a checklist', 'Pick up later'], mark: 'N' },
   'answer-rush': { kicker: 'QUICK-FIRE QUESTIONS', title: 'Trust your first answer.', rows: ['Watch the bubbles', 'Build a streak', 'Beat your best'], mark: '⚡' },
-  'trivia-blast': { kicker: 'A DAILY BRAIN BREAK', title: 'Five new things to know.', rows: ['One set each day', 'Surprising facts', 'Come back tomorrow'], mark: '5' },
+  'trivia-blast': { kicker: 'A DAILY BRAIN BREAK', title: 'Eight new things to know.', rows: ['One set each day', 'Surprising facts', 'Come back tomorrow'], mark: '8' },
 };
 
 export default function ToolPreview({ kind, className = '' }) {

@@ -66,3 +66,13 @@ test('rejects unsupported source files before requesting generation', async () =
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Add PDF, Word, PowerPoint, text, PNG, JPEG, or WebP files'));
   expect(api.post).not.toHaveBeenCalled();
 });
+
+test.each(['lecture.pdf', 'LECTURE.PDF', 'notes.docx', 'diagram.png'])(
+  'accepts a supported source file named %s', async (name) => {
+    render(<Podcast />);
+    const input = document.querySelector('input[type="file"]');
+    fireEvent.change(input, { target: { files: [new File(['source'], name)] } });
+    expect(await screen.findByText(name)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  }
+);

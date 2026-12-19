@@ -20,6 +20,7 @@ import DashboardHome from '../components/DashboardHome';
 import SequenceSprint from '../games/SequenceSprint';
 import LogicDuel from '../games/LogicDuel';
 import { DigitalEscape, MatchingPairs, CategorizationSort } from '../games/NewGames';
+import ConceptQuest from '../games/ConceptQuest';
 import GameZoneHub from '../games/GameZoneHub';
 import StudyToolsHub from '../components/StudyToolsHub';
 
@@ -41,6 +42,7 @@ const GAME_MODES = [
   { id: 'digital-escape', name: 'Digital Escape Rooms', Component: DigitalEscape },
   { id: 'matching-pairs', name: 'Matching Pairs', Component: MatchingPairs },
   { id: 'categorization-sort', name: 'Categorization Sorting', Component: CategorizationSort },
+  { id: 'concept-quest', name: 'Concept Quest', Component: ConceptQuest },
 ];
 const GAME_ZONE_MODE = { id: 'game-zone', name: 'Game Zone', Component: GameZoneHub };
 const STUDY_TOOLS_MODE = { id: 'study-tools', name: 'Study Tools', Component: StudyToolsHub };
