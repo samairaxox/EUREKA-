@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 170">
+  <title>Euki, EUREKA! mascot</title>
+  <g stroke="#292b35" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M47 102 Q28 101 22 87 L15 82 M22 87 L21 77 M22 87 L13 88 M135 100 Q153 96 160 79 L169 74 M160 79 L161 68 M160 79 L169 81" fill="none"/>
+    <path d="M65 137 L57 152 Q55 157 65 157 L76 156 M116 139 L123 153 Q125 157 137 156" fill="none"/>
+    <path d="M42 101 Q37 84 51 66 L62 49 L68 24 Q70 18 75 25 L91 42 L111 28 Q117 23 118 31 L121 51 Q140 61 143 81 L151 104 Q155 120 143 130 Q132 139 116 135 Q102 147 88 137 Q72 145 58 134 Q39 132 39 116 Z" fill="#ffd45c"/>
+    <path d="M62 65 Q69 59 78 61 M101 58 Q110 54 118 60" fill="none" stroke-width="3"/>
+    <ellipse cx="75" cy="81" rx="10" ry="14" fill="#fffefa"/>
+    <ellipse cx="108" cy="79" rx="10" ry="14" fill="#fffefa"/>
+    <ellipse cx="76" cy="84" rx="4" ry="7" fill="#292b35" stroke="none"/>
+    <ellipse cx="108" cy="82" rx="4" ry="7" fill="#292b35" stroke="none"/>
+    <path d="M82 104 Q94 119 107 102" fill="none"/>
+  </g>
+  <g fill="#d58b30">
+    <circle cx="56" cy="99" r="2"/><circle cx="62" cy="104" r="2"/><circle cx="130" cy="96" r="2"/>
+  </g>
+</svg>
