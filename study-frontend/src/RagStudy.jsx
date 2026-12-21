@@ -125,7 +125,7 @@ export default function RagStudy() {
           </form>
         </StudyPanel>
       </div>
-      {loading && <StudyFeedback state="loading" title="Preparing your study material…">Using the indexed document.</StudyFeedback>}
+    {loading && <StudyFeedback state="loading" title={{ quiz: 'Writing your PDF quiz…', summary: 'Summarizing your PDF…', flashcards: 'Creating PDF flashcards…', planner: 'Building your PDF study plan…' }[mode]}>Using the indexed document.</StudyFeedback>}
       {result && <StudyPanel className="sw-output sw-rag-output">
         <ResultHeading title={result.label + ' results'} resultRef={output}>
           <button type="button" className="sw-secondary" onClick={() => setResult(null)}>Close results</button>

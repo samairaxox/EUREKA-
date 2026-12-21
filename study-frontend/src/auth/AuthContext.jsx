@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { authApi } from '../api/auth';
-import { refreshSession, setAccessToken, SESSION_EXPIRED_EVENT } from '../api/client';
+import { refreshSession, setAccessToken, SESSION_EXPIRED_EVENT, sessionRestoreUnavailable } from '../api/client';
 import { api, CSRF_HEADERS } from '../api/client';
 
 const AuthContext = createContext(null);
@@ -10,6 +10,7 @@ export function AuthProvider({ children }) {
   const [status, setStatus] = useState('loading');
   const [user, setUser] = useState(null);
   const refreshTimer = useRef(null);
+  const restoreGeneration = useRef(0);
 
   const applySession = useCallback(payload => {
     setAccessToken(payload.access_token);
@@ -31,21 +32,25 @@ export function AuthProvider({ children }) {
     setStatus('anonymous');
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => refreshSession()).then(payload => {
-      if (cancelled) return;
+  const restore = useCallback(async () => {
+    const generation = ++restoreGeneration.current;
+    setStatus('loading');
+    try {
+      const payload = await refreshSession();
+      if (generation !== restoreGeneration.current) return;
       if (payload) applySession(payload);
+      else if (sessionRestoreUnavailable?.()) setStatus('unavailable');
       else clearSession();
-    }).catch(() => {
-      // A broken or unavailable session adapter must leave the app usable anonymously.
-      if (!cancelled) clearSession();
-    });
-    return () => {
-      cancelled = true;
-      window.clearTimeout(refreshTimer.current);
-    };
+    } catch {
+      if (generation === restoreGeneration.current) setStatus('unavailable');
+    }
   }, [applySession, clearSession]);
+
+  useEffect(() => {
+    const generation = restoreGeneration;
+    restore();
+    return () => { generation.current++; window.clearTimeout(refreshTimer.current); };
+  }, [restore]);
 
   useEffect(() => {
     const onExpired = () => clearSession();
@@ -89,8 +94,8 @@ export function AuthProvider({ children }) {
   const updateUser = useCallback(patch => setUser(current => (current && current.id === user?.id ? { ...current, ...patch } : current)), [user?.id]);
 
   const value = useMemo(
-    () => ({ status, user, login, register, googleSignIn, logout, updateUser, localGuest }),
-    [status, user, login, register, googleSignIn, logout, updateUser, localGuest],
+    () => ({ status, user, login, register, googleSignIn, logout, updateUser, localGuest, restore }),
+    [status, user, login, register, googleSignIn, logout, updateUser, localGuest, restore],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

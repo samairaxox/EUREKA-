@@ -1,20 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import ClubShell from '../components/ClubShell';
 import '../styles/curiosity-tokens.css';
 import '../styles/curiosity-club.css';
 import GameEntry from '../components/GameEntry';
-import Summarizer from '../Summarizer';
-import Planner from '../Planner';
-import Quiz from '../Quiz';
-import Flashcards from '../Flashcards';
-import PracticeTest from '../PracticeTest';
-import RagStudy from '../RagStudy';
 import AnswerRush from '../AnswerRush';
 import TriviaBlast from '../TriviaBlast';
 import StreakTracker from '../StreakTracker';
-import Podcast from '../Podcast';
+import LoadingState from '../components/LoadingState';
 import Workspace from '../workspace/Workspace';
 import DashboardHome from '../components/DashboardHome';
 import SequenceSprint from '../games/SequenceSprint';
@@ -23,6 +17,14 @@ import { DigitalEscape, MatchingPairs, CategorizationSort } from '../games/NewGa
 import ConceptQuest from '../games/ConceptQuest';
 import GameZoneHub from '../games/GameZoneHub';
 import StudyToolsHub from '../components/StudyToolsHub';
+
+const Summarizer = lazy(() => import('../Summarizer'));
+const Planner = lazy(() => import('../Planner'));
+const Quiz = lazy(() => import('../Quiz'));
+const Flashcards = lazy(() => import('../Flashcards'));
+const PracticeTest = lazy(() => import('../PracticeTest'));
+const RagStudy = lazy(() => import('../RagStudy'));
+const Podcast = lazy(() => import('../Podcast'));
 
 const STUDY_MODES = [
   { id: 'summarizer', name: 'Summarizer', description: 'Distil your notes into key points', Component: Summarizer },
@@ -113,7 +115,7 @@ export default function DashboardPage() {
         </div>
       ) : studyWorkspace ? <>
         <button type="button" className="cc-text-button sw-back" onClick={() => choose('study-tools')}>← All study tools</button>
-        <ModeComponent />
+        <Suspense fallback={<LoadingState kind="resource" title={'Opening ' + selectedMode.name + '…'}/>}><ModeComponent /></Suspense>
       </> : <>
         <header className="cc-page-heading">
           <p>{sectionOf(currentPage) === 'games' ? 'Game zone' : currentPage === 'workspace' ? 'Workspace' : 'Study tools'}</p>

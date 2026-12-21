@@ -15,6 +15,10 @@ export const SESSION_EXPIRED_EVENT = 'eureka:session-expired';
 
 let accessToken = null;
 let refreshInFlight = null;
+let restoreFailure = false;
+
+// A rejected session is different from an unreachable or waking server.
+export function sessionRestoreUnavailable() { return restoreFailure; }
 
 export function setAccessToken(token) {
   accessToken = token || null;
@@ -66,16 +70,18 @@ api.interceptors.response.use(
 /** Exchanges the HttpOnly refresh cookie for a new access token. Returns the auth payload or null. */
 export async function refreshSession() {
   if (!refreshInFlight) {
-    const refresh = () => api.post('/auth/refresh', null, { headers: CSRF_HEADERS, _retried: true });
+    const refresh = () => api.post('/auth/refresh', null, { headers: CSRF_HEADERS, _retried: true, timeout: 12000 });
     const locks = typeof navigator !== 'undefined' ? navigator.locks : null;
     const serializedRefresh = locks?.request
       ? locks.request('eureka-refresh-token', { mode: 'exclusive' }, refresh)
       : refresh();
     refreshInFlight = serializedRefresh
       .then(res => {
+        restoreFailure = false;
         setAccessToken(res.data.access_token);
         return res.data;
       }).catch(error => {
+        restoreFailure = !error.response || error.response.status >= 500;
         // Keep diagnostics useful without printing request config, headers, cookies, or tokens.
         const failure = error.response?.status ? `HTTP ${error.response.status}` : (error.code || 'network error');
         console.warn(`[EUREKA] Session refresh failed (${failure}).`);

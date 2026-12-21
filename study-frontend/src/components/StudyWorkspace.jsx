@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import Euki from './Euki';
+import LoadingState from './LoadingState';
 import '../styles/study-workspace.css';
 
 export const PDF_MAX_BYTES = Math.max(1, Number(process.env.REACT_APP_MAX_PDF_BYTES) || 30 * 1024 * 1024);
@@ -24,6 +25,7 @@ export function StudyPanel({ title, eyebrow, children, className = '' }) {
 }
 
 export function StudyFeedback({ state = 'empty', title, children, onRetry }) {
+  if (state === 'loading') return <LoadingState kind="resource" title={title} onRetry={onRetry}>{children}</LoadingState>;
   return <div className={'sw-feedback sw-feedback-' + state} role={state === 'error' ? 'alert' : state === 'loading' ? 'status' : undefined}>
     <Euki size={62} expression={state === 'loading' || state === 'error' ? 'curious' : 'happy'}/>
     <div><strong>{title}</strong>{children && <p>{children}</p>}

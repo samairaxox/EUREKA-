@@ -116,7 +116,7 @@ export default function PracticeTest() {
         <StudyError>{error}</StudyError>
         <button className="sw-primary" disabled={loading || !topic.trim()}>{loading ? 'Preparing test…' : 'Start practice test →'}</button>
       </form></StudyPanel>
-      <StudyPanel>{loading ? <StudyFeedback state="loading" title="Preparing your test…"/> :
+      <StudyPanel>{loading ? <StudyFeedback state="loading" title="Preparing your practice test…"/> :
         <StudyFeedback title="Before you begin">The timer starts when your questions are ready. Answers stay hidden until you submit.</StudyFeedback>}</StudyPanel>
     </div>}
     {view === 'taking' && question && <div className="si-exam">

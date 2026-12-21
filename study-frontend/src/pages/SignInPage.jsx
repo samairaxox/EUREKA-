@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import GoogleSignIn, { GOOGLE_CLIENT_ID } from '../components/GoogleSignIn';
 import EukiScene from '../components/EukiScene';
+import LoadingState from '../components/LoadingState';
 import { Wordmark } from '../landing/PublicHeader';
 import { studyDestination } from '../landing/studyDestination';
 
@@ -16,7 +17,7 @@ function failureMessage(err, method) {
 }
 
 export default function SignInPage() {
-  const { status, login, register, googleSignIn, localGuest } = useAuth();
+  const { status, login, register, googleSignIn, localGuest, restore } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const creating = new URLSearchParams(location.search).get('mode') === 'register';
@@ -77,7 +78,9 @@ export default function SignInPage() {
         <h2>Stay curious.<br/><em>Make it click.</em></h2>
       </aside>
       <section aria-labelledby="account-heading">
-        {status === 'loading' ? <p role="status">Checking your session…</p> : <>
+        {status === 'loading' ? <LoadingState kind="resource" title="Checking your session…"/> : <>
+          {status === 'unavailable' && <div role="alert"><p>We couldn’t connect to the server. It may be starting up.</p>
+            <button type="button" className="pub-switch" onClick={restore}>Retry connection</button></div>}
           <h1 id="account-heading">{creating ? 'Create your account' : 'Welcome back'}</h1>
           <p>{creating ? 'Already have an account?' : 'New to EUREKA?'}{' '}
             <button type="button" className="pub-switch" disabled={busy} onClick={switchMode}>{creating ? 'Sign in' : 'Create account'}</button>

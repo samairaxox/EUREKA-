@@ -86,7 +86,7 @@ export default function Quiz() {
         <p className="sw-help">Choose 1–20 questions.</p><StudyError>{error}</StudyError>
         <button className="sw-primary" disabled={loading || extracting || !topic.trim()}>{loading ? 'Generating quiz…' : 'Generate quiz →'}</button>
       </form></StudyPanel>
-      <StudyPanel>{loading ? <StudyFeedback state="loading" title="Writing your questions…"/> :
+      <StudyPanel>{loading ? <StudyFeedback state="loading" title="Writing your questions for the quiz…"/> :
         <StudyFeedback title="Ready when you are">Your questions will appear one at a time after generation.</StudyFeedback>}</StudyPanel>
     </div>}
     {view === 'quiz' && question && <StudyPanel className="si-quiz-panel">
